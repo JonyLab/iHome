@@ -156,49 +156,54 @@ export function resolveAutoAtmosphere(weatherState, isDarkTheme, hour = new Date
 }
 
 // ---------------------------------------------------------------------------
-// Exact CAD Room Coordinates (1 unit = 1 meter, 11.94m x 13.95m)
-// X: West(-6) -> East(+6)   Z: North(-6.6) -> South(+6.4)
+// Exact 1:1 CAD Millimeter Coordinates (13020mm x 13950mm, 1 unit = 1 meter)
+// X: West(-6.510) -> East(+6.510)   Z: North(-6.975) -> South(+6.975)
 // ---------------------------------------------------------------------------
+
+const CAD_X0 = 6510;
+const CAD_Z0 = 6975;
+const cx = (mm) => +((mm - CAD_X0) / 1000).toFixed(3);
+const cz = (mm) => +((mm - CAD_Z0) / 1000).toFixed(3);
 
 export const ROOM_3D_CONFIG = {
   主卧: {
     id: "主卧",
-    center: [-3.4, 0.7, -4.7],
-    labelPos: [-3.4, 2.85, -6.28],
-    acPos: [-3.4, 2.52, -6.28],
-    camera: { theta: -0.58, phi: 0.76, radius: 7.4, target: [-3.3, 0.55, -4.6] },
-    heatBounds: { x: -3.45, z: -4.65, w: 3.7, d: 3.4 },
-    litBox: { x1: -5.53, x2: -1.52, z1: -6.48, z2: -2.82 },
-    purifierPos: [-4.92, 1.48, -3.55],
+    center: [-3.85, 0.7, -4.9],
+    labelPos: [-3.85, 2.85, -6.68],
+    acPos: [-3.85, 2.52, -6.68],
+    camera: { theta: -0.58, phi: 0.76, radius: 7.6, target: [-3.75, 0.55, -4.85] },
+    heatBounds: { x: -3.85, z: -4.9, w: 3.35, d: 3.55 },
+    litBox: { x1: -5.66, x2: -2.08, z1: -6.83, z2: -2.98 },
+    purifierPos: [-5.15, 1.48, -3.55],
   },
   儿童房: {
     id: "儿童房",
-    center: [3.4, 0.7, -3.5],
-    labelPos: [3.55, 2.85, -5.22],
-    acPos: [3.55, 2.52, -5.22],
-    camera: { theta: -0.78, phi: 0.76, radius: 7.4, target: [3.35, 0.55, -3.45] },
-    heatBounds: { x: 3.4, z: -3.55, w: 3.4, d: 3.4 },
-    litBox: { x1: 1.47, x2: 5.53, z1: -5.43, z2: -1.62 },
-    purifierPos: [2.45, 1.65, -2.35],
+    center: [2.8, 0.7, -3.7],
+    labelPos: [3.09, 2.85, -5.5],
+    acPos: [3.09, 2.52, -5.5],
+    camera: { theta: -0.78, phi: 0.76, radius: 7.6, target: [2.9, 0.55, -3.65] },
+    heatBounds: { x: 2.95, z: -3.7, w: 3.15, d: 3.45 },
+    litBox: { x1: 1.02, x2: 4.58, z1: -5.62, z2: -1.78 },
+    purifierPos: [2.05, 1.65, -2.35],
   },
   书房: {
     id: "书房",
-    center: [-3.4, 0.7, -1.35],
-    labelPos: [-3.4, 2.68, -2.72],
-    acPos: [-3.4, 2.50, -2.62],
-    camera: { theta: -0.62, phi: 0.75, radius: 6.8, target: [-3.3, 0.55, -1.35] },
-    heatBounds: { x: -3.45, z: -1.35, w: 3.7, d: 2.55 },
-    litBox: { x1: -5.53, x2: -0.72, z1: -2.78, z2: 0.08 },
-    purifierPos: [-4.95, 1.48, -1.25],
+    center: [-3.5, 0.7, -1.45],
+    labelPos: [-3.65, 2.68, -2.92],
+    acPos: [-3.65, 2.5, -2.82],
+    camera: { theta: -0.62, phi: 0.75, radius: 7.0, target: [-3.45, 0.55, -1.45] },
+    heatBounds: { x: -3.5, z: -1.45, w: 3.95, d: 2.6 },
+    litBox: { x1: -5.66, x2: -1.38, z1: -2.93, z2: 0.02 },
+    purifierPos: [-5.15, 1.48, -1.45],
   },
   客厅: {
     id: "客厅",
-    center: [-2.9, 0.7, 2.2],
-    labelPos: [-2.95, 2.78, 0.22],
-    acPos: [-2.95, 2.52, 0.28],
-    camera: { theta: -0.58, phi: 0.76, radius: 8.2, target: [-2.85, 0.55, 2.15] },
-    heatBounds: { x: -2.95, z: 2.2, w: 4.6, d: 3.9 },
-    litBox: { x1: -5.53, x2: -0.72, z1: 0.12, z2: 4.48, openSides: ["east"] },
+    center: [-3.1, 0.7, 2.45],
+    labelPos: [-3.25, 2.78, 0.1],
+    acPos: [-3.25, 2.52, 0.16],
+    camera: { theta: -0.58, phi: 0.76, radius: 8.6, target: [-3.05, 0.55, 2.4] },
+    heatBounds: { x: -3.05, z: 2.45, w: 4.9, d: 4.35 },
+    litBox: { x1: -5.68, x2: -0.4, z1: 0.06, z2: 4.82, openSides: ["east"] },
     purifierPos: null,
   },
 };
@@ -206,16 +211,16 @@ export const ROOM_3D_CONFIG = {
 const OVERVIEW_CAMERA = {
   theta: -0.66,
   phi: 0.87,
-  radius: 26.2,
-  target: [0.05, 0.25, -0.35],
+  radius: 27.2,
+  target: [0.0, 0.25, -0.1],
 };
 
 // Exact 3D positions of the 4 real lighting fixtures
 const FIXTURE_3D_SPECS = {
-  floor: { pos: [-4.45, 1.55, 1.45], floorPos: [-4.45, 0.055, 1.45], room: "客厅", distance: 6.2, baseIntensity: 2.35, poolRadius: 2.35 },
-  ceiling: { pos: [-2.9, 2.25, 2.1], floorPos: [-2.9, 0.055, 2.1], room: "客厅", distance: 8.2, baseIntensity: 3.1, poolRadius: 3.2 },
-  spot: { pos: [-2.9, 2.15, 3.65], floorPos: [-2.9, 0.055, 3.65], room: "客厅", distance: 5.5, baseIntensity: 2.2, poolRadius: 2.0 },
-  desk: { pos: [3.95, 1.15, -2.15], floorPos: [3.95, 0.055, -2.15], room: "儿童房", distance: 5.8, baseIntensity: 2.5, poolRadius: 2.1 },
+  floor: { pos: [-5.15, 1.55, 1.48], floorPos: [-5.15, 0.055, 1.48], room: "客厅", distance: 6.4, baseIntensity: 2.35, poolRadius: 2.35 },
+  ceiling: { pos: [-3.35, 2.25, 2.38], floorPos: [-3.35, 0.055, 2.38], room: "客厅", distance: 8.4, baseIntensity: 3.1, poolRadius: 3.3 },
+  spot: { pos: [-3.15, 2.15, 4.18], floorPos: [-3.15, 0.055, 4.18], room: "客厅", distance: 5.6, baseIntensity: 2.2, poolRadius: 2.1 },
+  desk: { pos: [3.85, 1.15, -2.18], floorPos: [3.85, 0.055, -2.18], room: "儿童房", distance: 5.8, baseIntensity: 2.5, poolRadius: 2.1 },
 };
 
 function createSoftGlowTexture() {
@@ -764,40 +769,35 @@ export class IHome3DScene {
     this.scene.add(ground);
 
     // Soft floating architectural plinth contact shadow (iconic Xiaomi floating-house look)
-    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 19.0), this._matContactShadow);
+    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 19.8), this._matContactShadow);
     contactShadow.rotation.x = -Math.PI / 2;
-    contactShadow.position.set(0.15, -0.355, -0.2);
+    contactShadow.position.set(0.0, -0.355, 0.0);
     this.scene.add(contactShadow);
 
     this.homeGroup = new THREE.Group();
     this.scene.add(this.homeGroup);
 
-    // 1. Stepped Apartment Floor Slabs (exact CAD footprint!)
-    const addSlab = (x, z, w, d) => {
-      const geo = new THREE.BoxGeometry(w, 0.34, d);
-      const mats = [
-        this._matSlabSide,
-        this._matSlabSide,
-        this._matSlabTop,
-        this._matSlabSide,
-        this._matSlabSide,
-        this._matSlabSide,
-      ];
-      const mesh = new THREE.Mesh(geo, mats);
-      mesh.position.set(x, -0.17, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.homeGroup.add(mesh);
-    };
-
-    // Main West-to-Center block (主卧 + 书房 + 客厅 + 主卫 + 衣帽间 + 餐厅)
-    addSlab(-1.25, -1.0, 8.6, 11.0); // X: [-5.55, +3.05], Z: [-6.5, +4.5]
-    // East block (儿童房 + 客卫 + 厨房)
-    addSlab(4.25, -0.9, 2.75, 9.1);  // X: [+2.88, +5.62], Z: [-5.45, +3.65]
-    // Southeast Utility Balcony (生活阳台)
-    addSlab(4.45, 4.9, 2.1, 2.7);    // X: [+3.4, +5.5], Z: [+3.55, +6.25]
-    // Entryway extension (玄关)
-    addSlab(2.15, 4.9, 2.6, 1.4);    // X: [+0.85, +3.45], Z: [+4.2, +5.6]
+    // 1. Seamless 1-Piece Stepped CAD Polygon Floor Slab (13020mm x 13950mm exact footprint)
+    const slabPolyRaw = [
+      [700, 0], [7625, 0], [7625, 1215], [11225, 1215], [11225, 1630], [11925, 1630],
+      [11925, 4270], [11225, 4270], [11225, 5105], [12170, 5105], [12170, 6895], [13020, 6895],
+      [13020, 10490], [12720, 10490], [12720, 13950], [10980, 13950], [10980, 12680], [8407, 12680],
+      [8407, 11870], [7380, 11870], [7380, 11460], [6260, 11460], [6260, 11940], [680, 11940],
+      [680, 11285], [0, 11285], [0, 7540], [700, 7540], [700, 6670], [120, 6670],
+      [120, 4200], [700, 4200], [700, 3370], [0, 3370], [0, 520], [700, 520],
+    ];
+    const slabShape = new THREE.Shape();
+    slabShape.moveTo(cx(slabPolyRaw[0][0]), cz(slabPolyRaw[0][1]));
+    for (let i = 1; i < slabPolyRaw.length; i++) {
+      slabShape.lineTo(cx(slabPolyRaw[i][0]), cz(slabPolyRaw[i][1]));
+    }
+    slabShape.closePath();
+    const slabGeo = new THREE.ExtrudeGeometry(slabShape, { depth: 0.34, bevelEnabled: false });
+    slabGeo.rotateX(Math.PI / 2);
+    const slabMesh = new THREE.Mesh(slabGeo, [this._matSlabTop, this._matSlabSide]);
+    slabMesh.castShadow = true;
+    slabMesh.receiveShadow = true;
+    this.homeGroup.add(slabMesh);
 
     // Helper for Xiaomi-style frosted acrylic crystal walls with crisp true-thickness single top rail & slim corners
     const wallH = 2.42;
@@ -849,7 +849,7 @@ export class IHome3DScene {
     };
 
     // Helper for translucent wave curtains + delicate architectural window mullions (Xiaomi reference style)
-    const addWindowCurtain = (x1, z1, x2, z2, insetX = 0.08, insetZ = 0) => {
+    const addWindowCurtain = (x1, z1, x2, z2, insetX = 0.08, insetZ = 0, withCurtains = true) => {
       const dx = x2 - x1;
       const dz = z2 - z1;
       const len = Math.hypot(dx, dz);
@@ -874,6 +874,8 @@ export class IHome3DScene {
       }
       this.homeGroup.add(frameGroup);
 
+      if (!withCurtains) return;
+
       // Two gracefully parted translucent wave curtain panels on left & right of window
       const panelLen = len * 0.28;
       for (const side of [-1, 1]) {
@@ -893,18 +895,24 @@ export class IHome3DScene {
       }
     };
 
-    // 2. Exterior Perimeter Frosted Glass Walls (matching CAD outline!)
-    addWall(-5.55, -6.5, 1.45, -6.5);  // North wall (主卧 + 主卫)
-    addWall(1.45, -6.5, 1.45, -5.45);  // Step down to 儿童房
-    addWall(1.45, -5.45, 5.55, -5.45); // North wall (儿童房)
-    addWall(5.55, -5.45, 5.55, 3.65);  // East wall (儿童房 + 客卫 + 厨房)
-    addWall(5.55, 3.65, 5.5, 6.25);    // East wall (生活阳台)
-    addWall(5.5, 6.25, 3.4, 6.25);     // South wall (生活阳台)
-    addWall(3.4, 6.25, 3.4, 5.55);
-    addWall(3.4, 5.55, 0.85, 5.55);    // Entry foyer south
-    addWall(0.85, 5.55, 0.85, 4.5);
-    addWall(0.85, 4.5, -5.55, 4.5);    // South wall (客厅 TV wall)
-    addWall(-5.55, 4.5, -5.55, -6.5);  // West wall (客厅 + 书房 + 主卧 bay windows)
+    const addPolyline = (pts, h = wallH) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        addWall(cx(pts[i][0]), cz(pts[i][1]), cx(pts[i + 1][0]), cz(pts[i + 1][1]), h);
+      }
+    };
+
+    // 2. Exterior Perimeter Frosted Glass Walls (120mm-inset centerlines leaving ① threshold open)
+    addPolyline([
+      [820, 120], [7505, 120], [7505, 1335], [11105, 1335], [11105, 1750], [11805, 1750],
+      [11805, 4150], [11105, 4150], [11105, 5225], [12050, 5225], [12050, 7015], [12900, 7015],
+      [12900, 10370], [12600, 10370], [12600, 13830], [11100, 13830], [11100, 12560], [8527, 12560],
+      [8527, 11750], [7380, 11750], [7380, 11420],
+    ]);
+    addPolyline([
+      [6140, 11420], [6140, 11820], [800, 11820], [800, 11165], [120, 11165], [120, 7660],
+      [820, 7660], [820, 6550], [240, 6550], [240, 4320], [820, 4320], [820, 3250],
+      [120, 3250], [120, 640], [820, 640], [820, 120],
+    ]);
 
     // Window curtains + luminous floor daylight/moonlight shafts (iconic Xiaomi detail!)
     const addWindowBeam = (x, z, w, d) => {
@@ -914,25 +922,48 @@ export class IHome3DScene {
       beam.renderOrder = 4;
       this.homeGroup.add(beam);
     };
-    addWindowCurtain(-5.48, -6.0, -5.48, -3.4, 0.14, 0);  // 主卧西窗
-    addWindowBeam(-4.35, -4.75, 2.3, 2.6);
-    addWindowCurtain(-5.48, -2.3, -5.48, -0.4, 0.14, 0);  // 书房西窗
-    addWindowBeam(-4.55, -1.35, 1.9, 1.8);
-    addWindowCurtain(-5.48, 0.7, -5.48, 3.8, 0.14, 0);    // 客厅落地窗
-    addWindowBeam(-4.2, 2.25, 2.6, 3.2);
-    addWindowCurtain(5.48, -4.9, 5.48, -2.3, -0.14, 0);   // 儿童房东窗
-    addWindowBeam(4.35, -3.6, 2.2, 2.6);
+    addWindowCurtain(cx(180), cz(760), cx(180), cz(3130), 0.14, 0);          // ⑯ 主卧西飘窗
+    addWindowBeam(cx(1350), cz(1945), 2.2, 2.4);
+    addWindowCurtain(cx(300), cz(4440), cx(300), cz(6430), 0.14, 0);         // ④ 书房西窗
+    addWindowBeam(cx(1350), cz(5435), 1.9, 1.9);
+    addWindowCurtain(cx(180), cz(7780), cx(180), cz(11045), 0.14, 0);        // ③ 客厅落地窗
+    addWindowBeam(cx(1550), cz(9410), 2.6, 3.2);
+    addWindowCurtain(cx(11745), cz(1870), cx(11745), cz(4030), -0.14, 0);    // ⑱ 儿童房东飘窗
+    addWindowBeam(cx(10450), cz(2950), 2.1, 2.2);
+    addWindowCurtain(cx(12840), cz(7650), cx(12840), cz(9650), -0.06, 0, false);   // ⑦ 厨房东窗
+    addWindowCurtain(cx(11990), cz(5500), cx(11990), cz(6700), -0.06, 0, false);   // ⑪ 公卫东窗
+    addWindowCurtain(cx(12540), cz(10650), cx(12540), cz(13550), -0.06, 0, false); // ⑧ 阳台东窗
 
-    // 3. Interior Partition Glass Walls
-    addWall(-5.55, -2.8, -1.5, -2.8);  // 主卧 / 书房
-    addWall(-5.55, 0.1, -0.7, 0.1);    // 书房 / 客厅
-    addWall(-1.5, -6.5, -1.5, -1.6);   // 主卧+衣帽间西墙
-    addWall(1.45, -5.45, 1.45, -1.6);  // 衣帽间 / 儿童房
-    addWall(-1.5, -4.4, 1.45, -4.4, 2.2); // 主卫南墙
-    addWall(1.45, -1.6, 5.55, -1.6);   // 儿童房 / 客卫
-    addWall(1.45, 0.25, 5.55, 0.25);   // 客卫 / 厨房
-    addWall(3.15, 3.65, 5.55, 3.65);   // 厨房 / 阳台
-    addWall(-0.1, 3.65, 3.15, 3.65, 2.1); // 玄关隔断
+    // 3. Interior Partition Glass Walls WITH Real CAD Door Openings
+    addWall(cx(820), cz(4020), cx(4435), cz(4020));        // ⑯ 主卧 / ④ 书房
+    addWall(cx(4435), cz(120), cx(4435), cz(2150));        // ⑭ 主卫马桶间西墙（留 2150..2950 门洞）
+    addWall(cx(4435), cz(2950), cx(4435), cz(5225));       // ⑫ 衣帽间西墙
+    addWall(cx(5885), cz(120), cx(5885), cz(1550), 2.25);  // ⑭ / ⑮ 隔断
+    addWall(cx(5150), cz(1550), cx(6400), cz(1550), 2.25); // ⑬ 洗手台背墙
+    addWall(cx(5150), cz(1550), cx(5150), cz(2150), 2.25); // ⑬ 左壁（4435..5150 为 ⑭ 门洞）
+    addWall(cx(6400), cz(1550), cx(6400), cz(2150), 2.25); // ⑬ 右壁
+    addWall(cx(7150), cz(2150), cx(7505), cz(2150), 2.25); // ⑮ 淋浴区门垛（6400..7150 留淋浴门）
+    addWall(cx(7505), cz(1335), cx(7505), cz(5225));       // ⑫ 衣帽间 / ⑱ 儿童房
+    addWall(cx(4435), cz(5225), cx(5150), cz(5225));       // ⑫ 南墙左（5150..6050 留套房门洞）
+    addWall(cx(6050), cz(5225), cx(7505), cz(5225));       // ⑫ 南墙右
+    addWall(cx(5150), cz(5225), cx(5150), cz(5550));       // ④ 书房东墙北垛（5550..6450 留门洞）
+    addWall(cx(5150), cz(6450), cx(5150), cz(7020));       // ④ 书房东墙南垛
+    addWall(cx(820), cz(7020), cx(5150), cz(7020));        // ④ 书房 / ③ 客厅
+    addWall(cx(7505), cz(5225), cx(8250), cz(5225));       // ⑱ 儿童房南墙西垛（8250..9150 留门洞）
+    addWall(cx(9150), cz(5225), cx(11105), cz(5225));      // ⑱ 儿童房南墙东垛
+    addWall(cx(6050), cz(6120), cx(7505), cz(6120));       // ⑨ 中央储物柜北墙
+    addWall(cx(6050), cz(6120), cx(6050), cz(7020));       // ⑨ 西侧板墙
+    addWall(cx(7505), cz(6120), cx(7505), cz(7020));       // ⑨ / ⑩ 分隔墙
+    addWall(cx(6050), cz(7020), cx(12050), cz(7020));      // ⑨+⑩+⑪ 南墙（餐厅/厨房北墙）
+    addWall(cx(9650), cz(6120), cx(9650), cz(7020), 2.25); // ⑩ / ⑪ 干湿分隔墙（5225..6120 留门洞）
+    addWall(cx(10900), cz(6050), cx(10900), cz(7020), 2.15); // ⑪ 淋浴玻璃隔断
+    addWall(cx(10150), cz(7020), cx(10150), cz(7750));     // ⑦ 厨房西侧门垛上（7750..9650 敞开推拉门）
+    addWall(cx(10150), cz(9650), cx(10150), cz(10370));    // ⑦ 厨房西侧门垛下
+    addWall(cx(6140), cz(10020), cx(6140), cz(10370), 2.25); // ① 入户门西垛（6140..7280 留入户门洞）
+    addWall(cx(7280), cz(10370), cx(11350), cz(10370));    // ⑥ 餐边柜 / ② 玄关 & ⑦ / ⑧（11350..12150 留阳台门）
+    addWall(cx(12150), cz(10370), cx(12600), cz(10370));   // ⑦ / ⑧ 东门垛
+    addWall(cx(11100), cz(10370), cx(11100), cz(11150));   // ② 玄关 / ⑧ 阳台（11150..11950 留门洞）
+    addWall(cx(11100), cz(11950), cx(11100), cz(12560));   // ② 玄关 / ⑧ 阳台南垛
 
     // -----------------------------------------------------------------------
     // Sculptural Rounded-Porcelain Furniture Library (Xiaomi Smart Home Style)
@@ -1227,116 +1258,137 @@ export class IHome3DScene {
       this.homeGroup.add(g);
     };
 
-    // Sculptural bathroom vanity with oval basin + arched chrome faucet
-    const addVanity = (x, z, w, d, ry = 0) => {
+    // Sculptural bathroom vanity with 1 or 2 oval basins + arched chrome faucets
+    const addVanity = (x, z, w, d, ry = 0, basins = 1) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       g.rotation.y = ry;
       addRounded(w, 0.66, d, 0, 0.39, 0, this._matFurn, 0.06, 0.025, 0, g);
-      const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.08, 22), this._matFurnAccent);
-      basin.scale.set(1.25, 1, 0.9);
-      basin.position.set(0, 0.74, 0.02);
-      g.add(basin);
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0.72, -d * 0.34),
-        new THREE.Vector3(0, 0.90, -d * 0.32),
-        new THREE.Vector3(0, 0.93, -d * 0.16),
-        new THREE.Vector3(0, 0.87, -d * 0.10),
-      ]);
-      const faucet = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.014, 8, false), this._matDarkAccent);
-      g.add(faucet);
+      const offsets = basins >= 2 ? [-w * 0.25, w * 0.25] : [0];
+      for (const ox of offsets) {
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.08, 22), this._matFurnAccent);
+        basin.scale.set(1.25, 1, 0.9);
+        basin.position.set(ox, 0.74, 0.02);
+        g.add(basin);
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(ox, 0.72, -d * 0.34),
+          new THREE.Vector3(ox, 0.90, -d * 0.32),
+          new THREE.Vector3(ox, 0.93, -d * 0.16),
+          new THREE.Vector3(ox, 0.87, -d * 0.10),
+        ]);
+        const faucet = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.014, 8, false), this._matDarkAccent);
+        g.add(faucet);
+      }
       this.homeGroup.add(g);
     };
 
-    // --- 主卧 Furniture ---
-    addBed(-3.4, -5.25, 1.9, 2.1);
-    addRounded(1.42, 0.34, 0.42, -3.4, 0.17, -3.82, this._matFurnAccent, 0.12, 0.035); // rounded bed bench
-    addPurifierTower("主卧", -4.92, -3.55, false);
-    addWallAC("主卧", -3.4, 1.98, -6.34, 0);
+    // --- ⑯ 主卧 Furniture ---
+    addBed(cx(2660), cz(1420), 1.9, 2.1);
+    addRounded(1.42, 0.34, 0.42, cx(2660), 0.17, cz(2820), this._matFurnAccent, 0.12, 0.035); // bed bench
+    addArmchair(cx(560), cz(1580), 0.65); // West bay lounge chair
+    addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.44, 20), cx(520), 0.22, cz(2220), this._matFurn);
+    addPurifierTower("主卧", cx(1360), cz(3420), false);
+    addWallAC("主卧", cx(2660), 1.98, cz(320), 0);
 
-    // 主卫 + 衣帽间
-    addVanity(0.0, -4.75, 1.15, 0.48, 0);
-    addToilet(-0.85, -5.9, 0);
-    addRounded(0.54, 1.95, 2.35, -1.16, 0.98, -3.0, this._matFurnAccent, 0.05, 0.02); // closet L
-    addRounded(0.54, 1.95, 2.35, 1.06, 0.98, -3.0, this._matFurnAccent, 0.05, 0.02);  // closet R
+    // --- ⑬ ⑭ ⑮ 主卫 + ⑫ ⑰ 衣帽间 ---
+    addToilet(cx(5460), cz(920), -Math.PI / 2); // ⑭ 主卫马桶（朝西）
+    addVanity(cx(5775), cz(1850), 1.12, 0.48, 0, 1); // ⑬ 主卫洗手台
+    addRounded(0.58, 2.05, 2.18, cx(4760), 1.025, cz(4080), this._matFurnAccent, 0.05, 0.02); // ⑫ 衣帽间西柜
+    addRounded(0.56, 2.05, 1.24, cx(7100), 1.025, cz(4475), this._matFurnAccent, 0.05, 0.02); // ⑫ 衣帽间东南柜
+    addRounded(1.42, 2.05, 0.44, cx(6665), 1.025, cz(3635), this._matFurnAccent, 0.05, 0.02); // ⑫ 东横向高柜
+    addRounded(1.0, 0.06, 0.44, cx(6450), 0.74, cz(3190), this._matFurn, 0.05, 0.015);      // ⑰ 梳妆台桌面
+    addChair(cx(6450), cz(2720), 0);
 
-    // --- 儿童房 Furniture ---
-    addBed(3.55, -4.2, 1.65, 2.0);
-    addRounded(0.54, 1.95, 3.1, 1.82, 0.98, -3.55, this._matFurnAccent, 0.05, 0.02); // wardrobe
-    addDesk(3.85, -2.05, 1.35, 0.60, []);
-    addChair(3.65, -2.62, 0);
-    addPurifierTower("儿童房", 2.45, -2.35, true);
-    addWallAC("儿童房", 3.55, 1.98, -5.28, 0);
+    // --- ⑱ 儿童房 Furniture ---
+    addRounded(0.58, 2.05, 3.52, cx(7925), 1.025, cz(3280), this._matFurnAccent, 0.05, 0.02); // 儿童房西衣柜
+    addBed(cx(9600), cz(2560), 1.56, 2.0);
+    addDesk(cx(10150), cz(4780), 1.35, 0.58, []);
+    addChair(cx(10050), cz(4220), 0);
+    addRounded(0.52, 0.36, 2.18, cx(11440), 0.18, cz(2950), this._matFurnAccent, 0.06, 0.02); // 东飘窗座垫
+    addPurifierTower("儿童房", cx(8560), cz(4620), true);
+    addWallAC("儿童房", cx(9600), 1.98, cz(1535), 0);
 
-    // --- 书房 Furniture ---
-    addDesk(-3.4, -2.38, 3.45, 0.66, [-0.8, 0.8]);
-    addChair(-4.2, -1.78, Math.PI);
-    addChair(-2.6, -1.78, Math.PI);
-    addSofa(-3.2, -0.45, 2.05, 0.84, 2, Math.PI);
-    addPurifierTower("书房", -4.95, -1.25, false);
-    addWallAC("书房", -3.4, 1.98, -2.64, 0);
+    // --- ④ 书房 Furniture ---
+    addDesk(cx(2660), cz(4480), 3.35, 0.64, [-0.82, 0.82]);
+    addChair(cx(1840), cz(5080), Math.PI);
+    addChair(cx(3480), cz(5080), Math.PI);
+    addSofa(cx(3180), cz(6440), 2.05, 0.84, 2, Math.PI);
+    addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 20), cx(1860), 0.23, cz(6440), this._matFurnAccent);
+    addRounded(0.48, 0.36, 2.05, cx(540), 0.18, cz(5435), this._matFurnAccent, 0.05, 0.02); // 书房西窗矮柜
+    addPurifierTower("书房", cx(1360), cz(5520), false);
+    addWallAC("书房", cx(2860), 1.98, cz(4220), 0);
 
-    // --- 客厅 Furniture (Hero Room!) ---
-    // Soft pill-cornered woven area rug (clears slab cleanly without Z-fighting!)
-    const rug = addRounded(3.7, 0.016, 3.2, -3.0, 0.013, 2.28, this._matRug, 0.35, 0.005);
+    // --- ⑨ 中央储物柜 + ⑩ ⑪ 公卫 ---
+    addRounded(1.36, 2.12, 0.8, cx(6780), 1.06, cz(6560), this._matFurnAccent, 0.05, 0.02); // ⑨ 中央储物柜
+    addVanity(cx(8560), cz(6680), 1.72, 0.5, Math.PI, 2); // ⑩ 公卫干区双台盆
+    addToilet(cx(10240), cz(6620), Math.PI);              // ⑪ 公卫马桶
+
+    // --- ③ 客厅 Furniture ---
+    const rug = addRounded(3.65, 0.016, 3.35, cx(3150), 0.013, cz(9550), this._matRug, 0.28, 0.005);
     rug.castShadow = false;
-    // Multi-cushion sculptural sofa (matches Xiaomi reference centerpiece!)
-    addSofa(-2.95, 0.88, 3.2, 0.96, 3, 0);
-    // Sculptural pill-shaped / rounded ottoman coffee table (iconic reference shape!)
-    addRounded(1.22, 0.34, 0.78, -3.02, 0.17, 2.26, this._matFurn, 0.34, 0.045);
-    // Subtle decorative tray & cup on coffee table
-    addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20), -2.85, 0.35, 2.22, this._matFurnAccent);
-    // Sculptural lounge armchairs
-    addArmchair(-4.35, 3.02, 0.68);
-    addArmchair(-1.58, 2.24, -Math.PI / 2);
-    // Floating beveled TV console & ultra-slim framed TV
-    addRounded(3.35, 0.38, 0.44, -3.0, 0.21, 4.14, this._matFurnAccent, 0.07, 0.028);
-    addRounded(1.62, 0.90, 0.045, -3.0, 0.96, 4.24, this._matDarkAccent, 0.03, 0.01);
-    addWallAC("客厅", -2.95, 1.98, 0.26, 0);
-    addRobotVacuum(-0.35, 0.65);
+    addSofa(cx(3180), cz(7660), 3.25, 0.98, 3, 0);
+    addRounded(0.86, 0.28, 0.52, cx(4360), 0.18, cz(8320), this._matFurn, 0.08, 0.03); // 沙发贵妃榻脚凳
+    // Round marble centerpiece coffee table + nested side table
+    addMesh(new THREE.CylinderGeometry(0.52, 0.52, 0.045, 32), cx(3060), 0.32, cz(9360), this._matFurn);
+    addMesh(new THREE.CylinderGeometry(0.26, 0.3, 0.29, 24), cx(3060), 0.15, cz(9360), this._matFurnAccent);
+    addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 28), cx(2480), 0.38, cz(9180), this._matFurnAccent);
+    addMesh(new THREE.CylinderGeometry(0.08, 0.12, 0.34, 16), cx(2480), 0.17, cz(9180), this._matFurnAccent);
+    addArmchair(cx(1920), cz(10380), 0.72); // 西南休闲单椅
+    addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 18), cx(2140), 0.21, cz(10860), this._matFurn);
+    addArmchair(cx(4360), cz(9420), -Math.PI / 2); // 东侧方单椅
+    // Full-width 4.85m built-in TV console & wall TV
+    addRounded(4.85, 0.38, 0.44, cx(3460), 0.21, cz(11460), this._matFurnAccent, 0.06, 0.025);
+    addRounded(1.72, 0.92, 0.045, cx(3180), 0.98, cz(11660), this._matDarkAccent, 0.03, 0.01);
+    addWallAC("客厅", cx(3260), 1.98, cz(7220), 0);
+    addRobotVacuum(cx(5480), cz(7620));
 
-    // --- 餐厅 & 厨房 & 客卫 ---
-    // Rounded-corner dining table + sculptural island counter
-    addRounded(1.65, 0.06, 0.92, 0.68, 0.72, 2.0, this._matFurn, 0.14, 0.02);
-    const dLegGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.70, 12);
-    for (const [lx, lz] of [[0.02, 1.66], [1.34, 1.66], [0.02, 2.34], [1.34, 2.34]]) {
+    // --- ⑤ 餐厅 + ⑥ 餐边柜 + ⑦ 厨房 ---
+    addRounded(1.85, 0.06, 0.92, cx(7000), 0.72, cz(8750), this._matFurn, 0.12, 0.02); // 餐桌
+    const dLegGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.7, 12);
+    for (const [lx, lz] of [
+      [cx(6220), cz(8420)], [cx(7780), cz(8420)],
+      [cx(6220), cz(9080)], [cx(7780), cz(9080)],
+    ]) {
       addMesh(dLegGeo, lx, 0.35, lz, this._matFurnAccent);
     }
-    addRounded(1.25, 0.84, 0.92, 2.12, 0.42, 2.0, this._matFurn, 0.08, 0.028); // island
-    for (const cx of [0.32, 1.02]) {
-      addChair(cx, 1.28, 0);
-      addChair(cx, 2.72, Math.PI);
+    addRounded(1.22, 0.84, 0.92, cx(8540), 0.42, cz(8750), this._matFurn, 0.08, 0.028); // 岛台
+    for (const dx of [cx(6560), cx(7440)]) {
+      addChair(dx, cz(8060), 0);
+      addChair(dx, cz(9440), Math.PI);
     }
-    // Minimalist ceramic planter & sculpted botanical greenery on island
-    addMesh(new THREE.CylinderGeometry(0.15, 0.11, 0.24, 20), 2.28, 0.95, 2.0, this._matFurnAccent);
+    addMesh(new THREE.CylinderGeometry(0.15, 0.11, 0.24, 20), cx(8720), 0.95, cz(8750), this._matFurnAccent);
     const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.27, 2), this._matPlant);
-    foliage.position.set(2.28, 1.24, 2.0);
+    foliage.position.set(cx(8720), 1.24, cz(8750));
     foliage.castShadow = true;
     this.homeGroup.add(foliage);
+    addRounded(2.68, 0.88, 0.44, cx(8720), 0.44, cz(10080), this._matFurnAccent, 0.05, 0.02); // ⑥ 餐边柜
 
-    // Kitchen beveled L-counter + dual-ring induction cooktop + recessed sink & arched faucet
-    addRounded(0.66, 0.86, 3.05, 5.10, 0.43, 1.95, this._matFurn, 0.06, 0.025);
-    addRounded(2.05, 0.86, 0.66, 4.30, 0.43, 3.22, this._matFurn, 0.06, 0.025);
-    addRounded(0.64, 0.024, 0.44, 4.32, 0.87, 3.22, this._matDarkAccent, 0.04, 0.008); // cooktop glass
-    for (const bx of [4.16, 4.48]) {
+    // ⑦ 厨房冰箱高柜 + 东水槽台 + 南灶台 + 西南备餐柜
+    addRounded(1.82, 2.05, 0.62, cx(11160), 1.025, cz(7420), this._matFurnAccent, 0.05, 0.02);
+    addRounded(0.64, 0.86, 3.05, cx(12520), 0.43, cz(8700), this._matFurn, 0.06, 0.025);
+    addRounded(2.15, 0.86, 0.64, cx(11480), 0.43, cz(9980), this._matFurn, 0.06, 0.025);
+    addRounded(0.68, 0.88, 0.56, cx(10560), 0.44, cz(9980), this._matFurnAccent, 0.05, 0.02);
+    addRounded(0.64, 0.024, 0.44, cx(11680), 0.87, cz(9980), this._matDarkAccent, 0.04, 0.008); // 双眼灶台
+    for (const bx of [cx(11520), cx(11840)]) {
       const burner = new THREE.Mesh(new THREE.RingGeometry(0.065, 0.09, 20), this._matFurn);
       burner.rotation.x = -Math.PI / 2;
-      burner.position.set(bx, 0.885, 3.22);
+      burner.position.set(bx, 0.885, cz(9980));
       this.homeGroup.add(burner);
     }
-    // Kitchen sink basin + curved gooseneck faucet
-    addRounded(0.46, 0.03, 0.54, 5.08, 0.865, 1.55, this._matFurnAccent, 0.06, 0.01);
+    addRounded(0.46, 0.03, 0.54, cx(12500), 0.865, cz(8680), this._matFurnAccent, 0.06, 0.01); // 东侧水槽
     const kCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(5.32, 0.86, 1.55),
-      new THREE.Vector3(5.30, 1.12, 1.55),
-      new THREE.Vector3(5.16, 1.16, 1.55),
-      new THREE.Vector3(5.10, 1.08, 1.55),
+      new THREE.Vector3(cx(12720), 0.86, cz(8680)),
+      new THREE.Vector3(cx(12700), 1.12, cz(8680)),
+      new THREE.Vector3(cx(12560), 1.16, cz(8680)),
+      new THREE.Vector3(cx(12500), 1.08, cz(8680)),
     ]);
     this.homeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(kCurve, 12, 0.015, 8, false), this._matDarkAccent));
 
-    // Guest Bath
-    addVanity(2.55, -0.08, 1.35, 0.46, Math.PI);
-    addToilet(3.92, -0.35, Math.PI);
+    // --- ② 玄关走廊 + ⑧ 生活阳台 ---
+    addRounded(3.38, 2.05, 0.46, cx(9280), 1.025, cz(10680), this._matFurnAccent, 0.14, 0.02); // 玄关北鞋柜 ⑨
+    addRounded(2.38, 2.05, 0.5, cx(9800), 1.025, cz(12240), this._matFurnAccent, 0.05, 0.02);  // 玄关南储物柜 ⑨
+    addRounded(0.64, 0.88, 0.62, cx(11480), 0.44, cz(13350), this._matFurnAccent, 0.05, 0.02); // ⑧ 洗衣烘干一体机
+    addVanity(cx(12240), cz(13420), 0.72, 0.52, Math.PI, 1); // ⑧ 阳台洗手池
 
     // 4. Build Real 3D Light Fixtures (PointLight + Emissive Shade + Soft Floor Light Pool!)
     this._buildLightFixtures();
@@ -1563,10 +1615,10 @@ export class IHome3DScene {
   // Exact 6-Loop Rounded-Corner Neat Parallel CAD Radiant Heating Network + Flowing Thermal Stream
   _buildHeatingPipes() {
     const yPipe = 0.045;
-    const mfX = 3.25;
-    const mfZ = -1.62;
+    const mfX = 2.85;
+    const mfZ = -1.715;
 
-    // Non-overlapping orthogonal spiral builder supporting 4 corner entries for zero hallway crossings
+    // Non-overlapping orthogonal spiral builder supporting 5 corner entries for zero hallway crossings
     const makeCleanSpiral = (l, t, r, b, step = 0.25, entryMode = "BR_WEST", leadPts = []) => {
       const pts = [];
       const push = (x, z) => {
@@ -1597,6 +1649,11 @@ export class IHome3DScene {
           push(xl, xb);
           push(xl, xt);
           push(xr - step, xt);
+        } else if (entryMode === "SW_CW") {
+          push(xl, xt);
+          push(xr, xt);
+          push(xr, xb);
+          push(xl + step, xb);
         } else {
           // "NW_CCW": enter (xl, xt) moving South
           push(xl, xb);
@@ -1817,77 +1874,82 @@ export class IHome3DScene {
       this._heatPipes[roomId] = { group, mat, xrayMat, flowSolidMat, flowXrayMat, flowHaloMat, mode: "off" };
     };
 
-    // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet / Master Bath (parallel non-crossing trunks)
+    // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet (zero-crossing parallel CAD trunks)
     addRoomPipes("主卧", [
-      makeCleanSpiral(-1.10, -5.16, 1.16, -1.98, 0.26, "BR_WEST", [
-        [3.01, mfZ],
-        [3.01, -1.98],
+      makeCleanSpiral(-1.12, -4.65, -0.52, -2.02, 0.22, "SW_CW", [
+        [2.7, mfZ],
+        [2.7, -1.58],
+        [-1.12, -1.58],
+        [-1.12, -2.02],
       ]),
-      makeCleanSpiral(-5.24, -6.18, -1.80, -3.08, 0.25, "BR_WEST", [
-        [3.09, mfZ],
-        [3.09, -1.52],
-        [-1.36, -1.52],
-        [-1.36, -3.08],
+      makeCleanSpiral(-5.32, -6.46, -2.42, -3.32, 0.25, "BR_WEST", [
+        [2.76, mfZ],
+        [2.76, -1.49],
+        [-1.24, -1.49],
+        [-1.24, -4.48],
+        [-2.2, -4.48],
+        [-2.2, -3.32],
+        [-2.42, -3.32],
       ]),
     ]);
 
-    // Loop 2: 儿童房 (44m) — Kids Room straight north from 6-way manifold
+    // Loop 2: 儿童房 (44m) — Kids Room straight north via doorway from 6-way manifold
     addRoomPipes("儿童房", [
-      makeCleanSpiral(1.78, -5.16, 5.18, -2.00, 0.25, "SE_CCW", [
-        [3.46, mfZ],
-        [3.46, -1.78],
-        [5.18, -1.78],
+      makeCleanSpiral(1.86, -5.26, 4.24, -2.14, 0.25, "SE_CCW", [
+        [2.64, mfZ],
+        [2.64, -1.92],
+        [4.24, -1.92],
+        [4.24, -2.14],
       ]),
     ]);
 
-    // Loop 3: 书房 (56m) — Study Room via neat parallel corridor trunk
+    // Loop 3: 书房 (56m) — Study Room via neat parallel corridor trunk & doorway
     addRoomPipes("书房", [
-      makeCleanSpiral(-5.22, -2.52, -1.76, -0.24, 0.24, "BR_WEST", [
-        [3.17, mfZ],
-        [3.17, -1.43],
-        [-1.28, -1.43],
-        [-1.28, -0.24],
+      makeCleanSpiral(-5.32, -2.56, -1.74, -0.32, 0.24, "BR_WEST", [
+        [2.82, mfZ],
+        [2.82, -1.39],
+        [-1.52, -1.39],
+        [-1.52, -0.32],
+        [-1.74, -0.32],
       ]),
     ]);
 
     // Loops 4, 5, 6: 客厅西 (71m) + 客厅中 (77m) + 玄关支路 + 餐厅 (66m) — strictly parallel nested trunks!
     addRoomPipes("客厅", [
-      makeCleanSpiral(-5.24, 0.50, -3.18, 4.14, 0.25, "NE_CW", [
-        [3.25, mfZ],
-        [3.25, -1.34],
-        [-0.68, -1.34],
-        [-0.68, 0.22],
-        [-3.18, 0.22],
+      makeCleanSpiral(-5.34, 0.52, -3.28, 4.38, 0.25, "NE_CW", [
+        [2.88, mfZ],
+        [2.88, -1.29],
+        [-1.12, -1.29],
+        [-1.12, 0.28],
+        [-3.28, 0.28],
+        [-3.28, 0.52],
       ]),
-      makeCleanSpiral(-2.90, 0.50, -0.92, 4.14, 0.25, "NE_CW", [
-        [3.33, mfZ],
-        [3.33, -1.25],
-        [-0.58, -1.25],
-        [-0.58, 0.32],
-        [-0.92, 0.32],
-      ]),
-      makeCleanSpiral(-0.22, 0.56, 2.84, 3.36, 0.25, "NW_CCW", [
-        [3.39, mfZ],
-        [3.39, -1.16],
-        [-0.22, -1.16],
+      makeCleanSpiral(-3.0, 0.52, -1.0, 4.38, 0.25, "NE_CW", [
+        [2.94, mfZ],
+        [2.94, -1.19],
+        [-1.0, -1.19],
+        [-1.0, 0.52],
       ]),
       [
-        new THREE.Vector3(3.43, yPipe, mfZ),
-        new THREE.Vector3(3.43, yPipe, -1.07),
-        new THREE.Vector3(-0.48, yPipe, -1.07),
-        new THREE.Vector3(-0.48, yPipe, 3.68),
-        new THREE.Vector3(1.14, yPipe, 3.68),
-        new THREE.Vector3(1.14, yPipe, 3.98),
-        new THREE.Vector3(3.04, yPipe, 3.98),
-        new THREE.Vector3(3.04, yPipe, 4.28),
-        new THREE.Vector3(1.14, yPipe, 4.28),
-        new THREE.Vector3(1.14, yPipe, 4.58),
-        new THREE.Vector3(3.04, yPipe, 4.58),
-        new THREE.Vector3(3.04, yPipe, 4.88),
-        new THREE.Vector3(1.14, yPipe, 4.88),
-        new THREE.Vector3(1.14, yPipe, 5.16),
-        new THREE.Vector3(3.04, yPipe, 5.16),
-      ],
+        [3.0, mfZ],
+        [3.0, -1.09],
+        [-0.86, -1.09],
+        [-0.86, 4.08],
+        [1.05, 4.08],
+        [1.05, 4.3],
+        [3.85, 4.3],
+        [3.85, 4.58],
+        [2.18, 4.58],
+        [2.18, 4.86],
+        [3.85, 4.86],
+      ].map(([x, z]) => new THREE.Vector3(x, yPipe, z)),
+      makeCleanSpiral(-0.42, 0.52, 3.24, 2.78, 0.25, "NW_CCW", [
+        [3.06, mfZ],
+        [3.06, -0.99],
+        [-0.72, -0.99],
+        [-0.72, 0.52],
+        [-0.42, 0.52],
+      ]),
     ]);
 
     // Compact 3D 6-Way Manifold Box (6路分集水器 mounted neatly on 儿童房/客卫 wall)
