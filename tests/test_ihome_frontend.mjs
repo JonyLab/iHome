@@ -318,7 +318,7 @@ function loadInSandbox() {
 
 test("registers ihome-floorplan-card, ihome-light-card, and ihome-navbar custom elements", () => {
   const { hooks, registry, customCards } = loadInSandbox();
-  assert.equal(hooks.CARD_VERSION, "1.2.12");
+  assert.equal(hooks.CARD_VERSION, "1.2.13");
   assert.equal(hooks.DEFAULT_ROUTES.length, 5);
   assert.equal(hooks.DEFAULT_ROUTES[0].id, "home");
   assert.ok(registry.has("ihome-floorplan-card"));

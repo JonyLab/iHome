@@ -173,7 +173,18 @@ export const ROOM_3D_CONFIG = {
     acPos: [-3.85, 2.52, -6.68],
     camera: { theta: -0.58, phi: 0.76, radius: 7.6, target: [-3.75, 0.55, -4.85] },
     heatBounds: { x: -3.85, z: -4.9, w: 3.35, d: 3.55 },
-    litBox: { x1: -5.66, x2: -2.08, z1: -6.83, z2: -2.98 },
+    litFloor: { x1: cx(820), x2: cx(4435), z1: cz(120), z2: cz(4020) },
+    litWalls: [
+      [820, 120, 4435, 120],
+      [4435, 120, 4435, 2150],
+      [4435, 2950, 4435, 4020],
+      [4435, 4020, 820, 4020],
+      [820, 4020, 820, 3250],
+      [820, 3250, 120, 3250],
+      [120, 3250, 120, 640],
+      [120, 640, 820, 640],
+      [820, 640, 820, 120],
+    ],
     purifierPos: [-5.15, 1.48, -3.55],
   },
   儿童房: {
@@ -183,7 +194,18 @@ export const ROOM_3D_CONFIG = {
     acPos: [3.09, 2.52, -5.5],
     camera: { theta: -0.78, phi: 0.76, radius: 7.6, target: [2.9, 0.55, -3.65] },
     heatBounds: { x: 2.95, z: -3.7, w: 3.15, d: 3.45 },
-    litBox: { x1: 1.02, x2: 4.58, z1: -5.62, z2: -1.78 },
+    litFloor: { x1: cx(7505), x2: cx(11105), z1: cz(1335), z2: cz(5225) },
+    litWalls: [
+      [7505, 1335, 11105, 1335],
+      [11105, 1335, 11105, 1750],
+      [11105, 1750, 11805, 1750],
+      [11805, 1750, 11805, 4150],
+      [11805, 4150, 11105, 4150],
+      [11105, 4150, 11105, 5225],
+      [11105, 5225, 9150, 5225],
+      [8250, 5225, 7505, 5225],
+      [7505, 5225, 7505, 1335],
+    ],
     purifierPos: [2.05, 1.65, -2.35],
   },
   书房: {
@@ -193,7 +215,20 @@ export const ROOM_3D_CONFIG = {
     acPos: [-3.65, 2.5, -2.82],
     camera: { theta: -0.62, phi: 0.75, radius: 7.0, target: [-3.45, 0.55, -1.45] },
     heatBounds: { x: -3.5, z: -1.45, w: 3.95, d: 2.6 },
-    litBox: { x1: -5.66, x2: -1.38, z1: -2.93, z2: 0.02 },
+    litFloor: { x1: cx(820), x2: cx(5150), z1: cz(4020), z2: cz(7020) },
+    litWalls: [
+      [820, 4020, 4435, 4020],
+      [4435, 4020, 4435, 5225],
+      [4435, 5225, 5150, 5225],
+      [5150, 5225, 5150, 5550],
+      [5150, 6450, 5150, 7020],
+      [5150, 7020, 820, 7020],
+      [820, 7020, 820, 6550],
+      [820, 6550, 240, 6550],
+      [240, 6550, 240, 4320],
+      [240, 4320, 820, 4320],
+      [820, 4320, 820, 4020],
+    ],
     purifierPos: [-5.15, 1.48, -1.45],
   },
   客厅: {
@@ -203,7 +238,17 @@ export const ROOM_3D_CONFIG = {
     acPos: [-3.25, 2.52, 0.16],
     camera: { theta: -0.58, phi: 0.76, radius: 8.6, target: [-3.05, 0.55, 2.4] },
     heatBounds: { x: -3.05, z: 2.45, w: 4.9, d: 4.35 },
-    litBox: { x1: -5.68, x2: -0.4, z1: 0.06, z2: 4.82, openSides: ["east"] },
+    litFloor: { x1: cx(800), x2: cx(6020), z1: cz(7020), z2: cz(11820) },
+    litWalls: [
+      [820, 7020, 5150, 7020],
+      [6140, 11420, 6140, 11820],
+      [6140, 11820, 800, 11820],
+      [800, 11820, 800, 11165],
+      [800, 11165, 120, 11165],
+      [120, 11165, 120, 7660],
+      [120, 7660, 820, 7660],
+      [820, 7660, 820, 7020],
+    ],
     purifierPos: null,
   },
 };
@@ -731,25 +776,38 @@ export class IHome3DScene {
       transparent: true,
       opacity: 0.72,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     this._matWallCorner = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
       opacity: 0.36,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
-    this._matWindowFrame = new THREE.MeshStandardMaterial({
-      color: 0x3b4758,
+    this._matWindowFrame = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.72,
-      roughness: 0.45,
-      metalness: 0.18,
+      opacity: 0.30,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     });
     this._matCurtain = new THREE.MeshStandardMaterial({
       color: 0xf4f8ff,
+      emissive: 0xdbeafe,
+      emissiveIntensity: 0.16,
+      transparent: true,
+      opacity: 0.82,
       roughness: 0.85,
       metalness: 0.0,
       side: THREE.DoubleSide,
+      depthWrite: false,
     });
     this._matDarkAccent = new THREE.MeshStandardMaterial({
       color: 0x3b4758,
@@ -857,19 +915,22 @@ export class IHome3DScene {
       const mx = (x1 + x2) / 2;
       const mz = (z1 + z2) / 2;
 
-      // Delicate slim window frame & central mullion on the glass wall
+      // Delicate slim etched-glass mullions on the crystal wall
       const frameGroup = new THREE.Group();
       frameGroup.position.set(mx, 1.18, mz);
       frameGroup.rotation.y = ry;
       const mullionMat = this._matWindowFrame;
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.024, 0.024), mullionMat);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.016, 0.016), mullionMat);
       topBar.position.y = 0.96;
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.024, 0.024), mullionMat);
+      topBar.renderOrder = 3;
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.016, 0.016), mullionMat);
       botBar.position.y = -0.96;
+      botBar.renderOrder = 3;
       frameGroup.add(topBar, botBar);
       for (const frac of [-0.5, 0, 0.5]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.94, 0.024), mullionMat);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.016, 1.94, 0.016), mullionMat);
         post.position.x = len * frac;
+        post.renderOrder = 3;
         frameGroup.add(post);
       }
       this.homeGroup.add(frameGroup);
@@ -922,17 +983,17 @@ export class IHome3DScene {
       beam.renderOrder = 4;
       this.homeGroup.add(beam);
     };
-    addWindowCurtain(cx(180), cz(760), cx(180), cz(3130), 0.14, 0);          // ⑯ 主卧西飘窗
+    addWindowCurtain(cx(120), cz(760), cx(120), cz(3130), 0.2, 0);          // ⑯ 主卧西飘窗
     addWindowBeam(cx(1350), cz(1945), 2.2, 2.4);
-    addWindowCurtain(cx(300), cz(4440), cx(300), cz(6430), 0.14, 0);         // ④ 书房西窗
+    addWindowCurtain(cx(240), cz(4440), cx(240), cz(6430), 0.2, 0);         // ④ 书房西窗
     addWindowBeam(cx(1350), cz(5435), 1.9, 1.9);
-    addWindowCurtain(cx(180), cz(7780), cx(180), cz(11045), 0.14, 0);        // ③ 客厅落地窗
+    addWindowCurtain(cx(120), cz(7780), cx(120), cz(11045), 0.2, 0);        // ③ 客厅落地窗
     addWindowBeam(cx(1550), cz(9410), 2.6, 3.2);
-    addWindowCurtain(cx(11745), cz(1870), cx(11745), cz(4030), -0.14, 0);    // ⑱ 儿童房东飘窗
+    addWindowCurtain(cx(11805), cz(1870), cx(11805), cz(4030), -0.2, 0);    // ⑱ 儿童房东飘窗
     addWindowBeam(cx(10450), cz(2950), 2.1, 2.2);
-    addWindowCurtain(cx(12840), cz(7650), cx(12840), cz(9650), -0.06, 0, false);   // ⑦ 厨房东窗
-    addWindowCurtain(cx(11990), cz(5500), cx(11990), cz(6700), -0.06, 0, false);   // ⑪ 公卫东窗
-    addWindowCurtain(cx(12540), cz(10650), cx(12540), cz(13550), -0.06, 0, false); // ⑧ 阳台东窗
+    addWindowCurtain(cx(12900), cz(7650), cx(12900), cz(9650), 0, 0, false);   // ⑦ 厨房东窗
+    addWindowCurtain(cx(12050), cz(5500), cx(12050), cz(6700), 0, 0, false);   // ⑪ 公卫东窗
+    addWindowCurtain(cx(12600), cz(10650), cx(12600), cz(13550), 0, 0, false); // ⑧ 阳台东窗
 
     // 3. Interior Partition Glass Walls WITH Real CAD Door Openings
     addWall(cx(820), cz(4020), cx(4435), cz(4020));        // ⑯ 主卧 / ④ 书房
@@ -1285,7 +1346,7 @@ export class IHome3DScene {
     // --- ⑯ 主卧 Furniture ---
     addBed(cx(2660), cz(1420), 1.9, 2.1);
     addRounded(1.42, 0.34, 0.42, cx(2660), 0.17, cz(2820), this._matFurnAccent, 0.12, 0.035); // bed bench
-    addArmchair(cx(560), cz(1580), 0.65); // West bay lounge chair
+    addArmchair(cx(660), cz(1620), 0.65); // West bay lounge chair
     addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.44, 20), cx(520), 0.22, cz(2220), this._matFurn);
     addPurifierTower("主卧", cx(1360), cz(3420), false);
     addWallAC("主卧", cx(2660), 1.98, cz(320), 0);
@@ -1501,72 +1562,91 @@ export class IHome3DScene {
       this.homeGroup.add(heatMesh);
       this._heatMeshes[room.id] = { mesh: heatMesh, mat: heatMat, active: false };
 
-      // Lit-Room Glowing Crystal-Lantern Enclosure (Xiaomi warm-lit room cube!)
-      if (room.litBox) {
-        const { x1, x2, z1, z2, openSides = [] } = room.litBox;
-        const isOpen = (side) => openSides.includes(side);
-        const w = x2 - x1;
-        const d = z2 - z1;
-        const cx = (x1 + x2) / 2;
-        const cz = (z1 + z2) / 2;
-
+      // Lit-Room Glowing Crystal-Lantern Enclosure (true CAD stepped walls + FrontSide offset to eliminate Z-fighting!)
+      if (room.litWalls && room.litFloor) {
         const lanternGroup = new THREE.Group();
         lanternGroup.visible = false;
 
-        // 1. Glowing frosted-glass walls (bottom-up warm amber gradient on real walls)
+        // 1. Outward FrontSide glowing frosted-glass walls (+/-24mm offset + polygonOffset = zero Z-fighting!)
         const wallGlowMat = new THREE.MeshBasicMaterial({
           map: this._wallGlowTexture,
           color: 0xffc86b,
           transparent: true,
           opacity: 0,
           blending: THREE.AdditiveBlending,
-          side: THREE.DoubleSide,
+          side: THREE.FrontSide,
           depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -6,
+          polygonOffsetUnits: -6,
         });
-        const addGlowPlane = (len, px, pz, ry) => {
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(len, wallH), wallGlowMat);
-          m.position.set(px, wallH / 2, pz);
-          m.rotation.y = ry;
-          m.renderOrder = 6;
-          lanternGroup.add(m);
-        };
-        if (!isOpen("north")) addGlowPlane(w, cx, z1 - 0.025, 0);
-        if (!isOpen("south")) addGlowPlane(w, cx, z2 + 0.025, 0);
-        if (!isOpen("west")) addGlowPlane(d, x1 - 0.025, cz, Math.PI / 2);
-        if (!isOpen("east")) addGlowPlane(d, x2 + 0.025, cz, Math.PI / 2);
 
-        // 2. Crisp true-thickness glowing golden top bezel rails & slim vertical corner glow ribs!
+        // 2. Crisp true-thickness glowing golden top bezel rails & deduplicated corner glow ribs
         const rimMat = new THREE.MeshBasicMaterial({
           color: 0xffd778,
           transparent: true,
           opacity: 0,
           depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -5,
+          polygonOffsetUnits: -5,
         });
         const yTop = wallH + 0.008;
-        const addLitRail = (len, px, pz, ry) => {
-          const rMesh = new THREE.Mesh(new THREE.BoxGeometry(len + 0.048, 0.048, 0.048), rimMat);
-          rMesh.position.set(px, yTop, pz);
-          rMesh.rotation.y = ry;
-          rMesh.renderOrder = 5;
-          lanternGroup.add(rMesh);
-        };
-        if (!isOpen("north")) addLitRail(w, cx, z1, 0);
-        if (!isOpen("south")) addLitRail(w, cx, z2, 0);
-        if (!isOpen("west")) addLitRail(d, x1, cz, Math.PI / 2);
-        if (!isOpen("east")) addLitRail(d, x2, cz, Math.PI / 2);
-
+        const litCornerKeys = new Set();
         const addLitCorner = (px, pz) => {
+          const key = `${Math.round(px * 20)},${Math.round(pz * 20)}`;
+          if (litCornerKeys.has(key)) return;
+          litCornerKeys.add(key);
           const cMesh = new THREE.Mesh(new THREE.BoxGeometry(0.032, wallH, 0.032), rimMat);
           cMesh.position.set(px, wallH / 2, pz);
           cMesh.renderOrder = 5;
           lanternGroup.add(cMesh);
         };
-        if (!isOpen("north") && !isOpen("west")) addLitCorner(x1, z1);
-        if (!isOpen("north") && !isOpen("east")) addLitCorner(x2, z1);
-        if (!isOpen("south") && !isOpen("east")) addLitCorner(x2, z2);
-        if (!isOpen("south") && !isOpen("west")) addLitCorner(x1, z2);
 
-        // 3. Soft full-room interior floor wash (warm glow hugging all 4 walls)
+        for (const [x1m, z1m, x2m, z2m] of room.litWalls) {
+          const x1 = cx(x1m);
+          const z1 = cz(z1m);
+          const x2 = cx(x2m);
+          const z2 = cz(z2m);
+          const dx = x2 - x1;
+          const dz = z2 - z1;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.05) continue;
+          const mx = (x1 + x2) / 2;
+          const mz = (z1 + z2) / 2;
+          const ry = -Math.atan2(dz, dx);
+          const nx = -dz / len;
+          const nz = dx / len;
+          const wallGeo = new THREE.PlaneGeometry(len, wallH);
+
+          const frontPlane = new THREE.Mesh(wallGeo, wallGlowMat);
+          frontPlane.position.set(mx + nx * 0.024, wallH / 2, mz + nz * 0.024);
+          frontPlane.rotation.y = ry;
+          frontPlane.renderOrder = 6;
+          lanternGroup.add(frontPlane);
+
+          const backPlane = new THREE.Mesh(wallGeo, wallGlowMat);
+          backPlane.position.set(mx - nx * 0.024, wallH / 2, mz - nz * 0.024);
+          backPlane.rotation.y = ry + Math.PI;
+          backPlane.renderOrder = 6;
+          lanternGroup.add(backPlane);
+
+          const rMesh = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.046, 0.046), rimMat);
+          rMesh.position.set(mx, yTop, mz);
+          rMesh.rotation.y = ry;
+          rMesh.renderOrder = 5;
+          lanternGroup.add(rMesh);
+
+          addLitCorner(x1, z1);
+          addLitCorner(x2, z2);
+        }
+
+        // 3. Soft full-room interior floor wash (warm glow hugging room bounds)
+        const { x1: fx1, x2: fx2, z1: fz1, z2: fz2 } = room.litFloor;
+        const w = fx2 - fx1;
+        const d = fz2 - fz1;
+        const fcx = (fx1 + fx2) / 2;
+        const fcz = (fz1 + fz2) / 2;
         const floorMat = new THREE.MeshBasicMaterial({
           map: this._roomFloorTexture,
           color: 0xffd794,
@@ -1580,13 +1660,13 @@ export class IHome3DScene {
         });
         const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
         floorMesh.rotation.x = -Math.PI / 2;
-        floorMesh.position.set(cx, 0.048, cz);
+        floorMesh.position.set(fcx, 0.048, fcz);
         floorMesh.renderOrder = 4;
         lanternGroup.add(floorMesh);
 
         // 4. Warm interior room fill light bathing all furniture inside the lit room
         const fillLight = new THREE.PointLight(0xffd28a, 0, Math.max(w, d) * 1.65, 1.4);
-        fillLight.position.set(cx, 1.85, cz);
+        fillLight.position.set(fcx, 1.85, fcz);
         lanternGroup.add(fillLight);
 
         this.homeGroup.add(lanternGroup);
@@ -2051,6 +2131,15 @@ export class IHome3DScene {
     if (this._matWallCorner) {
       this._matWallCorner.color.setHex(preset.edgeColor);
       this._matWallCorner.opacity = preset.edgeOpacity * 0.48;
+    }
+    if (this._matWindowFrame) {
+      this._matWindowFrame.color.setHex(preset.edgeColor);
+      this._matWindowFrame.opacity = preset.edgeOpacity * 0.38;
+    }
+    if (this._matCurtain) {
+      this._matCurtain.color.setHex(preset.wallColor);
+      this._matCurtain.emissive.setHex(preset.edgeColor);
+      this._matCurtain.emissiveIntensity = id === "night" ? 0.10 : 0.18;
     }
 
     this.hemiLight.color.setHex(preset.hemiSky);
