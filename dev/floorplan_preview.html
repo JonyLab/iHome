@@ -81,11 +81,51 @@
         { room_id: "shu_fang", room_name: "书房", has_purifier: true, is_on: true, preset_mode: "自动", preset_modes: ["自动", "睡眠", "最爱"], pm25: 5, needs_ventilation: false, filter_life: 34, temperature: 23.2 },
       ];
       const lights = [
-        { entity_id: "light.yeelink_cn_10000001_color2_s_2_light", name: "落地灯", area: "客厅", available: true, is_on: true, brightness_pct: 78, supports_brightness: true, supports_color_temp: true, supports_rgb: true, color_mode: "rgb", rgb_color: [255, 148, 66] },
-        { entity_id: "light.lemesh_cn_10000002_wy0d02_s_2_light", name: "磁吸轨道灯", area: "客厅", available: true, is_on: true, brightness_pct: 70, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3200, color_mode: "color_temp" },
-        { entity_id: "light.lemesh_cn_10000003_wy0c15_s_2_light", name: "射灯", area: "客厅", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3500 },
-        { entity_id: "light.yeelink_cn_10000004_lamp4_s_2_light", name: "台灯", area: "儿童房", available: true, is_on: true, brightness_pct: 85, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3800, color_mode: "color_temp" },
+        // 原有米家主灯 (4)
+        { entity_id: "light.yeelink_cn_98616039_color2_s_2_light", name: "落地灯", area: "客厅", available: true, is_on: true, brightness_pct: 78, supports_brightness: true, supports_color_temp: true, supports_rgb: true, color_mode: "rgb", rgb_color: [255, 148, 66] },
+        { entity_id: "light.lemesh_cn_2000159069_wy0d02_s_2_light", name: "磁吸轨道灯", area: "客厅", available: true, is_on: true, brightness_pct: 70, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3200, color_mode: "color_temp" },
+        { entity_id: "light.lemesh_cn_1128529250_wy0c15_s_2_light", name: "射灯", area: "客厅", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3500 },
+        { entity_id: "light.yeelink_cn_362015774_lamp4_s_2_light", name: "台灯", area: "儿童房", available: true, is_on: true, brightness_pct: 85, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3800, color_mode: "color_temp" },
+        // 新增小燕 terncy & switch_as_x 灯光 (25，含故意模拟旧 config 截断名称，验证前端/后端自愈还原)
+        { entity_id: "light.ci_xi_deng_01", name: "磁吸灯01", area: "客厅", available: true, is_on: true, brightness_pct: 80, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3400, color_mode: "color_temp" },
+        { entity_id: "light.ci_xi_deng_02", name: "磁吸灯02", area: "客厅", available: true, is_on: true, brightness_pct: 80, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3400, color_mode: "color_temp" },
+        { entity_id: "light.ci_xi_deng_03", name: "磁吸灯03", area: "客厅", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3400 },
+        { entity_id: "light.dian_shi_qiang_deng_dai", name: "电视墙灯带", area: "客厅", available: true, is_on: true, brightness_pct: 72, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3000, color_mode: "color_temp" },
+        { entity_id: "light.zuo_she_deng_1", name: "左射灯1", area: "客厅", available: true, is_on: true, brightness_pct: 76, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3300, color_mode: "color_temp" },
+        { entity_id: "light.zhong_she_deng_2", name: "中射灯2", area: "客厅", available: true, is_on: true, brightness_pct: 76, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3300, color_mode: "color_temp" },
+        { entity_id: "light.you_she_deng_3", name: "右射灯3", area: "客厅", available: true, is_on: true, brightness_pct: 76, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3300, color_mode: "color_temp" },
+        { entity_id: "light.ke_ting_she_deng", name: "射", area: "客厅", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3500 },
+        { entity_id: "light.you_ce_diao_deng", name: "右侧吊", area: "主卧", available: true, is_on: true, brightness_pct: 100, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.zuo_ce_diao_deng", name: "左侧吊", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.she_deng_1", name: "射灯1", area: "主卧", available: true, is_on: true, brightness_pct: 68, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3100, color_mode: "color_temp" },
+        { entity_id: "light.she_deng_2", name: "射灯2", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3100 },
+        { entity_id: "light.she_deng", name: "射", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3100 },
+        { entity_id: "light.ding_bu_deng_dai", name: "顶部灯带", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.yi_mao_jian_deng", name: "衣帽间", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.zhu_wei_she_deng", name: "主卫射", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.zhu_wei_deng_dai", name: "主卫灯带", area: "主卧", available: true, is_on: true, brightness_pct: 100, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.zhu_wei_xi_shou_chi_kai_guan", name: "主卫洗手池开关", area: "主卧", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.she_deng_3", name: "射", area: "书房", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.ding_bu_deng_dai_2", name: "顶部灯带", area: "书房", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.diao_deng", name: "吊", area: "儿童房", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.chu_fang_deng_zu", name: "灯组", area: "厨房", available: true, is_on: true, brightness_pct: 100, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.guo_dao_deng", name: "灯", area: "过道", available: true, is_on: true, brightness_pct: 100, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.ke_wei_kai_guan", name: "客卫开关", area: "次卫", available: true, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
+        { entity_id: "light.ka_pei_deng", name: "咖啡", area: "餐厅", available: false, is_on: false, brightness_pct: 0, supports_brightness: false, supports_color_temp: false, supports_rgb: false },
       ];
+      const liveNames = {
+        "light.ke_ting_she_deng": "客厅射灯",
+        "light.you_ce_diao_deng": "右侧吊灯",
+        "light.zuo_ce_diao_deng": "左侧吊灯",
+        "light.she_deng": "射灯",
+        "light.yi_mao_jian_deng": "衣帽间灯",
+        "light.zhu_wei_she_deng": "主卫射灯",
+        "light.she_deng_3": "射灯",
+        "light.diao_deng": "吊灯",
+        "light.chu_fang_deng_zu": "厨房灯组",
+        "light.guo_dao_deng": "过道灯",
+        "light.ka_pei_deng": "咖啡灯",
+      };
 
       const fpCard = document.getElementById("fpCard");
       const navBar = document.getElementById("navBar");
@@ -96,10 +136,51 @@
       navBar.setConfig({});
 
       function buildHass() {
-        const onLights = lights.filter((l) => l.is_on).length;
+        const onLights = lights.filter((l) => l.available && l.is_on).length;
+        const legacyLights = lights.slice(0, 4);
+        const acs = [
+          {
+            entity_id: "climate.qdhkl_cn_530803425_b23",
+            name: "客厅空调",
+            area: "客厅",
+            available: true,
+            is_on: true,
+            hvac_mode: "cool",
+            hvac_action: "cooling",
+            current_temperature: 25.0,
+            target_temperature: 23.0,
+            hvac_modes: ["off", "cool", "heat", "dry", "fan_only"],
+          },
+          {
+            entity_id: "climate.qdhkl_cn_583139546_b23",
+            name: "主卧空调",
+            area: "主卧",
+            available: true,
+            is_on: true,
+            hvac_mode: "heat",
+            hvac_action: "heating",
+            current_temperature: 20.5,
+            target_temperature: 22.0,
+            hvac_modes: ["off", "cool", "heat", "dry", "fan_only"],
+          },
+        ];
+        const liveLightStates = {};
+        for (const l of lights) {
+          liveLightStates[l.entity_id] = {
+            state: !l.available ? "unavailable" : l.is_on ? "on" : "off",
+            attributes: {
+              friendly_name: liveNames[l.entity_id] || l.name,
+              brightness: l.is_on ? Math.round(((l.brightness_pct || 100) / 100) * 255) : undefined,
+              color_temp_kelvin: l.color_temp_kelvin || undefined,
+              color_mode: l.color_mode || undefined,
+              rgb_color: l.rgb_color || undefined,
+            },
+          };
+        }
         return {
           themes: { darkMode: document.body.classList.contains("dark") },
           states: {
+            ...liveLightStates,
             "weather.forecast_wo_de_jia": { state: "cloudy", attributes: { temperature: 15.0 } },
             "person.alex": { state: "home", attributes: { friendly_name: "Alex" } },
             "person.mia": { state: "home", attributes: { friendly_name: "Mia" } },
@@ -123,27 +204,26 @@
               },
             },
             "sensor.ihome_lights_overview": {
+              state: String(legacyLights.filter((l) => l.is_on).length),
+              attributes: {
+                entry_id: "ihome_old",
+                title: "全屋灯光",
+                on_lights: legacyLights.filter((l) => l.is_on).length,
+                lights: legacyLights,
+                on_acs: acs.filter((a) => a.is_on).length,
+                acs,
+              },
+            },
+            "sensor.ihome_lights_overview_2": {
               state: String(onLights),
               attributes: {
-                entry_id: "ihome_e",
+                entry_id: "ihome_2",
                 title: "全屋灯光",
+                ihome_overview: true,
                 on_lights: onLights,
                 lights,
-                on_acs: 1,
-                acs: [
-                  {
-                    entity_id: "climate.living_ac",
-                    name: "客厅空调",
-                    area: "客厅",
-                    available: true,
-                    is_on: true,
-                    hvac_mode: "cool",
-                    hvac_action: "cooling",
-                    current_temperature: 25.0,
-                    target_temperature: 23.0,
-                    hvac_modes: ["off", "cool", "heat", "dry", "fan_only"],
-                  },
-                ],
+                on_acs: acs.filter((a) => a.is_on).length,
+                acs,
               },
             },
           },

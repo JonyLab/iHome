@@ -9,7 +9,7 @@ from .const import INDICATOR_LIGHT_KEYWORDS
 
 UNAVAILABLE_STATES = {"unavailable", "unknown", "none", ""}
 
-_LIGHT_SUFFIX_RE = re.compile(r"\s*(?:灯光|灯|light)\s*$", re.IGNORECASE)
+_LIGHT_SUFFIX_RE = re.compile(r"(?:\s+(?:灯光|灯|light))+\s*$", re.IGNORECASE)
 _AC_SUFFIX_RE = re.compile(r"\s*(?:空调|air\s*conditioner|ac)\s*$", re.IGNORECASE)
 _FLOOR_HEATING_HINTS = ("地暖", "温控器", "floor", "underfloor", "radiator", "heating_thermostat")
 _AC_MODE_HINTS = {"cool", "dry", "fan_only"}
@@ -23,14 +23,48 @@ def is_indicator_light(entity_id: str, friendly_name: str = "") -> bool:
 
 
 def clean_light_name(friendly_name: str, area_name: str | None, entity_id: str) -> str:
-    """Produce a clean display name like '磁吸轨道灯' instead of '客厅 磁吸轨道灯 灯'."""
+    """Produce a clean display name without truncating short names like 右侧吊灯 or 咖啡灯."""
     name = (friendly_name or "").strip()
     if area_name and name.startswith(area_name):
-        stripped = name[len(area_name) :].strip(" -_·")
-        if stripped:
-            name = stripped
+        rest = name[len(area_name) :]
+        if rest and rest[0] in " -_·":
+            stripped = rest.lstrip(" -_·")
+            if stripped:
+                name = stripped
     cleaned = _LIGHT_SUFFIX_RE.sub("", name).strip()
     return cleaned or name or entity_id.split(".", 1)[-1]
+
+
+def infer_light_zone(area_name: str | None, friendly_name: str = "", entity_id: str = "") -> str:
+    """Infer fine-grained 3D zone (e.g. 主卫, 衣帽间, 餐厅, 厨房, 过道, 次卫) for lights."""
+    hay = f"{entity_id} {friendly_name}".lower()
+    area = (area_name or "").strip()
+
+    if "主卫" in hay or "zhu_wei" in hay:
+        return "主卫"
+    if "衣帽间" in hay or "yi_mao_jian" in hay:
+        return "衣帽间"
+    if "次卫" in hay or "客卫" in hay or "公卫" in hay or "ke_wei" in hay or "ci_wei" in hay or area in {"次卫", "客卫", "公卫", "洗手间"}:
+        return "次卫"
+    if "厨房" in hay or "chu_fang" in hay or area == "厨房":
+        return "厨房"
+    if "餐厅" in hay or "餐边" in hay or "岛台" in hay or "咖啡" in hay or "ka_pei" in hay or area == "餐厅":
+        return "餐厅"
+    if "过道" in hay or "走廊" in hay or "玄关" in hay or "guo_dao" in hay or "xuan_guan" in hay or area in {"过道", "走廊", "玄关"}:
+        return "过道"
+    if "阳台" in hay or "晾衣" in hay or "阳台" in area:
+        return "阳台"
+    if area and area != "全屋":
+        return area
+    if "主卧" in hay or "zhu_wo" in hay:
+        return "主卧"
+    if "儿童房" in hay or "次卧" in hay or "er_tong" in hay:
+        return "儿童房"
+    if "书房" in hay or "shu_fang" in hay:
+        return "书房"
+    if "客厅" in hay or "ke_ting" in hay:
+        return "客厅"
+    return "全屋"
 
 
 def _get_registries(hass: Any) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
@@ -85,13 +119,14 @@ def discover_room_lights(hass: Any) -> list[dict[str, Any]]:
         area_id = (getattr(reg_ent, "area_id", None) if reg_ent else None) or (
             getattr(dev, "area_id", None) if dev else None
         )
-        area_name = area_map.get(area_id) if area_id else "全屋"
+        raw_area = area_map.get(area_id) if area_id else "全屋"
+        zone = infer_light_zone(raw_area, fname, eid)
 
         lights.append(
             {
                 "entity_id": eid,
-                "name": clean_light_name(fname, area_name if area_id else None, eid),
-                "area": area_name or "全屋",
+                "name": clean_light_name(fname, raw_area if area_id else None, eid),
+                "area": zone,
             }
         )
 
@@ -137,11 +172,19 @@ def normalize_light_state(hass: Any, cfg: dict[str, Any]) -> dict[str, Any]:
     )
 
     effects = [str(e) for e in (attrs.get("effect_list") or []) if e]
+    raw_fname = str(attrs.get("friendly_name") or "").strip()
+    raw_area = cfg.get("area") or "全屋"
+    zone = infer_light_zone(raw_area, raw_fname or str(cfg.get("name") or ""), eid)
+    name = (
+        clean_light_name(raw_fname, raw_area if raw_area != "全屋" else None, eid)
+        if raw_fname
+        else (cfg.get("name") or eid.split(".", 1)[-1])
+    )
 
     return {
         "entity_id": eid,
-        "name": cfg.get("name") or attrs.get("friendly_name") or eid.split(".", 1)[-1],
-        "area": cfg.get("area") or "全屋",
+        "name": name,
+        "area": zone,
         "available": available,
         "is_on": is_on,
         "brightness_pct": brightness_pct,

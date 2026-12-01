@@ -318,7 +318,7 @@ function loadInSandbox() {
 
 test("registers ihome-floorplan-card, ihome-light-card, and ihome-navbar custom elements", () => {
   const { hooks, registry, customCards } = loadInSandbox();
-  assert.equal(hooks.CARD_VERSION, "1.2.15");
+  assert.equal(hooks.CARD_VERSION, "1.2.16");
   assert.equal(hooks.DEFAULT_ROUTES.length, 5);
   assert.equal(hooks.DEFAULT_ROUTES[0].id, "home");
   assert.ok(registry.has("ihome-floorplan-card"));
@@ -547,4 +547,64 @@ test("3D pet cat waypoint graph is fully connected and weighted toward living ro
   // On living room rug vs bare floor in kids' room
   assert.ok(Math.abs(getCatGroundY(-3.36, 2.575) - 0.021) < 1e-4);
   assert.equal(getCatGroundY(2.8, -3.7), 0);
+});
+
+test("merges duplicate overview sensors, heals Xiaoyan names, and maps all 10 zones & fixtures", () => {
+  const { hooks } = loadInSandbox();
+  const xiaoyanLights = [
+    { entity_id: "light.zhu_wei_she_deng", name: "主卫射", area: "主卧", available: true, is_on: false },
+    { entity_id: "light.yi_mao_jian_deng", name: "衣帽间", area: "主卧", available: true, is_on: true },
+    { entity_id: "light.you_ce_diao_deng", name: "右侧吊", area: "主卧", available: true, is_on: true },
+    { entity_id: "light.chu_fang_deng_zu", name: "灯组", area: "厨房", available: true, is_on: true },
+    { entity_id: "light.guo_dao_deng", name: "灯", area: "过道", available: true, is_on: false },
+    { entity_id: "light.ka_pei_deng", name: "咖啡", area: "餐厅", available: false, is_on: false },
+    { entity_id: "light.ke_wei_kai_guan", name: "客卫开关", area: "次卫", available: true, is_on: false },
+    { entity_id: "light.she_deng_3", name: "射", area: "书房", available: true, is_on: false },
+    { entity_id: "light.diao_deng", name: "吊", area: "儿童房", available: true, is_on: false },
+    { entity_id: "light.ci_xi_deng_01", name: "磁吸灯01", area: "客厅", available: true, is_on: true },
+    { entity_id: "light.zuo_she_deng_1", name: "左射灯1", area: "客厅", available: true, is_on: true },
+  ];
+  const fp = hooks.resolveFloorplanState({
+    states: {
+      "light.zhu_wei_she_deng": { state: "on", attributes: { friendly_name: "主卫射灯" } },
+      "light.yi_mao_jian_deng": { state: "on", attributes: { friendly_name: "衣帽间灯" } },
+      "light.you_ce_diao_deng": { state: "on", attributes: { friendly_name: "右侧吊灯" } },
+      "light.chu_fang_deng_zu": { state: "on", attributes: { friendly_name: "厨房灯组" } },
+      "light.guo_dao_deng": { state: "off", attributes: { friendly_name: "过道灯" } },
+      "light.ka_pei_deng": { state: "unavailable", attributes: { friendly_name: "咖啡灯" } },
+      "light.ke_wei_kai_guan": { state: "off", attributes: { friendly_name: "客卫开关" } },
+      "sensor.ihome_lights_overview": {
+        attributes: {
+          entry_id: "old_4",
+          lights: [{ entity_id: "light.ci_xi_deng_01", name: "磁吸灯01", area: "客厅", available: true, is_on: false }],
+        },
+      },
+      "sensor.ihome_lights_overview_2": {
+        attributes: {
+          entry_id: "new_29",
+          lights: xiaoyanLights,
+        },
+      },
+    },
+  });
+
+  assert.equal(fp.totalLights, 11);
+  assert.equal(fp.fixtures.length, 11);
+  assert.equal(new Set(fp.fixtures.map((f) => f.id)).size, 11);
+
+  const byEid = Object.fromEntries(fp.fixtures.map((f) => [f.id, f]));
+  assert.equal(byEid["light.you_ce_diao_deng"].light.name, "右侧吊灯");
+  assert.equal(byEid["light.you_ce_diao_deng"].style, "pendant");
+  assert.equal(byEid["light.zhu_wei_she_deng"].room, "主卫");
+  assert.equal(byEid["light.zhu_wei_she_deng"].light.is_on, true);
+  assert.equal(byEid["light.yi_mao_jian_deng"].room, "衣帽间");
+  assert.equal(byEid["light.chu_fang_deng_zu"].style, "spot_quad");
+  assert.equal(byEid["light.ci_xi_deng_01"].style, "track");
+  assert.equal(byEid["light.ka_pei_deng"].light.name, "咖啡灯");
+  assert.equal(byEid["light.ka_pei_deng"].light.available, false);
+
+  assert.equal(fp.rooms.length, 10);
+  assert.equal(fp.rooms.find((r) => r.id === "主卫").lightsOn, 1);
+  assert.equal(fp.rooms.find((r) => r.id === "衣帽间").lightsOn, 1);
+  assert.equal(fp.rooms.find((r) => r.id === "厨房").lightsOn, 1);
 });

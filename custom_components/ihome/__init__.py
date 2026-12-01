@@ -119,6 +119,7 @@ class IHomeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         items = [normalize_light_state(self.hass, cfg) for cfg in self.lights_cfg]
         acs = [normalize_ac_state(self.hass, cfg) for cfg in self.acs_cfg]
         summary = aggregate_lights(items)
+        summary["ihome_overview"] = True
         summary["acs"] = acs
         summary["on_acs"] = sum(1 for a in acs if a.get("available") and a.get("is_on"))
         summary["entry_id"] = self.entry.entry_id
@@ -242,7 +243,7 @@ def _resolve_coordinator(hass: HomeAssistant, entry_id: str | None = None) -> IH
         return None
     if entry_id and entry_id in entries:
         return entries[entry_id]
-    return next(iter(entries.values()))
+    return max(entries.values(), key=lambda c: len(c.lights_cfg))
 
 
 def _register_services(hass: HomeAssistant) -> None:

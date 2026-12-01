@@ -1,6 +1,6 @@
 /* iHome Cards — Neo-Modern Bento Lighting Card & iOS Frosted-Glass Bottom Tab Bar */
 (() => {
-  const CARD_VERSION = "1.2.15";
+  const CARD_VERSION = "1.2.16";
   const LIGHT_CARD_TAG = "ihome-light-card";
   const NAVBAR_TAG = "ihome-navbar";
   const FLOORPLAN_TAG = "ihome-floorplan-card";
@@ -140,12 +140,104 @@
     );
   }
 
+  function cleanLightName(friendlyName, areaName, entityId = "") {
+    let name = String(friendlyName || "").trim();
+    if (areaName && name.startsWith(areaName)) {
+      const rest = name.slice(areaName.length);
+      if (rest && /^[\s\-_·]/.test(rest)) {
+        const stripped = rest.replace(/^[\s\-_·]+/, "");
+        if (stripped) name = stripped;
+      }
+    }
+    const cleaned = name.replace(/(?:\s+(?:灯光|灯|light))+\s*$/i, "").trim();
+    return cleaned || name || String(entityId).split(".").pop() || "灯光";
+  }
+
+  function inferLightRoom(areaName, friendlyName = "", entityId = "") {
+    const hay = `${entityId} ${friendlyName}`.toLowerCase();
+    const area = String(areaName || "").trim();
+    if (hay.includes("主卫") || hay.includes("zhu_wei")) return "主卫";
+    if (hay.includes("衣帽间") || hay.includes("yi_mao_jian")) return "衣帽间";
+    if (
+      hay.includes("次卫") ||
+      hay.includes("客卫") ||
+      hay.includes("公卫") ||
+      hay.includes("ke_wei") ||
+      hay.includes("ci_wei") ||
+      area === "次卫" ||
+      area === "客卫" ||
+      area === "公卫" ||
+      area === "洗手间"
+    ) {
+      return "次卫";
+    }
+    if (hay.includes("厨房") || hay.includes("chu_fang") || area === "厨房") return "厨房";
+    if (
+      hay.includes("餐厅") ||
+      hay.includes("餐边") ||
+      hay.includes("岛台") ||
+      hay.includes("咖啡") ||
+      hay.includes("ka_pei") ||
+      area === "餐厅"
+    ) {
+      return "餐厅";
+    }
+    if (
+      hay.includes("过道") ||
+      hay.includes("走廊") ||
+      hay.includes("玄关") ||
+      hay.includes("guo_dao") ||
+      hay.includes("xuan_guan") ||
+      area === "过道" ||
+      area === "走廊" ||
+      area === "玄关"
+    ) {
+      return "过道";
+    }
+    if (hay.includes("阳台") || hay.includes("晾衣") || area.includes("阳台")) return "阳台";
+    if (area && area !== "全屋") return area;
+    if (hay.includes("主卧") || hay.includes("zhu_wo")) return "主卧";
+    if (hay.includes("儿童房") || hay.includes("次卧") || hay.includes("er_tong")) return "儿童房";
+    if (hay.includes("书房") || hay.includes("shu_fang")) return "书房";
+    if (hay.includes("客厅") || hay.includes("ke_ting")) return "客厅";
+    return "全屋";
+  }
+
   function findLightsOverview(hass) {
-    return findOverviewState(
-      hass,
-      "sensor.ihome_lights_overview",
-      (_eid, st) => Array.isArray(st.attributes.lights)
-    );
+    if (!hass?.states) return null;
+    const candidates = [];
+    for (const [eid, st] of Object.entries(hass.states)) {
+      if (!eid.startsWith("sensor.") || !st?.attributes) continue;
+      if (Array.isArray(st.attributes.lights) || st.attributes.on_lights !== undefined) {
+        candidates.push(st);
+      }
+    }
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => {
+      const aLen = Array.isArray(a.attributes.lights) ? a.attributes.lights.length : -1;
+      const bLen = Array.isArray(b.attributes.lights) ? b.attributes.lights.length : -1;
+      return bLen - aLen;
+    });
+    if (candidates.length === 1) return candidates[0];
+
+    // Merge unique lights across duplicate ihome overview sensors, prioritizing richest entry
+    const primary = candidates[0];
+    const seen = new Set();
+    const mergedLights = [];
+    for (const st of candidates) {
+      for (const l of st.attributes.lights || []) {
+        if (!l?.entity_id || seen.has(l.entity_id)) continue;
+        seen.add(l.entity_id);
+        mergedLights.push(l);
+      }
+    }
+    return {
+      ...primary,
+      attributes: {
+        ...primary.attributes,
+        lights: mergedLights,
+      },
+    };
   }
 
   function resolveLightsViewModel(hass, config, optimisticMap = new Map()) {
@@ -157,7 +249,37 @@
 
     let rawLights = [];
     if (Array.isArray(attrs.lights) && attrs.lights.length > 0) {
-      rawLights = attrs.lights.map((l) => ({ ...l }));
+      rawLights = attrs.lights.map((l) => {
+        const live = hass?.states?.[l.entity_id];
+        const liveAttrs = live?.attributes || {};
+        const rawFname = String(liveAttrs.friendly_name || l.name || "").trim();
+        const zone = inferLightRoom(l.area, rawFname, l.entity_id);
+        const healedName = cleanLightName(rawFname || l.name, l.area !== "全屋" ? l.area : zone, l.entity_id);
+        if (!live) {
+          return { ...l, name: healedName, area: zone };
+        }
+        const stStr = String(live.state || "unavailable").toLowerCase();
+        const avail = !["unavailable", "unknown", "", "none"].includes(stStr);
+        const isOn = avail && stStr === "on";
+        const briPct =
+          isOn && liveAttrs.brightness != null
+            ? clamp(Math.round((Number(liveAttrs.brightness) / 255) * 100), 1, 100)
+            : isOn
+            ? l.brightness_pct || 100
+            : 0;
+        return {
+          ...l,
+          name: healedName,
+          area: zone,
+          available: avail,
+          is_on: isOn,
+          brightness_pct: briPct,
+          color_temp_kelvin: liveAttrs.color_temp_kelvin != null ? Number(liveAttrs.color_temp_kelvin) : l.color_temp_kelvin,
+          color_mode: liveAttrs.color_mode ?? l.color_mode,
+          rgb_color: Array.isArray(liveAttrs.rgb_color) ? liveAttrs.rgb_color : l.rgb_color,
+          effect: liveAttrs.effect ?? l.effect,
+        };
+      });
     } else if (hass?.states) {
       // Standalone zero-config fallback directly from hass.states
       for (const [eid, st] of Object.entries(hass.states)) {
@@ -169,12 +291,13 @@
         const supportsRgb = modes.some((m) => ["rgb", "rgbw", "rgbww", "hs", "xy"].includes(m));
         const supportsCt = modes.includes("color_temp") || a.min_color_temp_kelvin != null;
         const supportsBri = supportsRgb || supportsCt || modes.includes("brightness") || a.brightness != null;
-        const avail = !["unavailable", "unknown", ""].includes(String(st.state || "").toLowerCase());
+        const avail = !["unavailable", "unknown", "", "none"].includes(String(st.state || "").toLowerCase());
         const isOn = avail && st.state === "on";
+        const zone = inferLightRoom("全屋", fname, eid);
         rawLights.push({
           entity_id: eid,
-          name: fname.replace(/\s*(灯光|灯|light)\s*$/i, "").trim() || eid.split(".")[1],
-          area: "全屋",
+          name: cleanLightName(fname, zone, eid),
+          area: zone,
           available: avail,
           is_on: isOn,
           brightness_pct: isOn && a.brightness != null ? Math.max(1, Math.round((a.brightness / 255) * 100)) : isOn ? 100 : 0,
@@ -1702,6 +1825,11 @@
   // 3. Interactive 3D Architectural Home View (<ihome-floorplan-card>)
   // ---------------------------------------------------------------------------
 
+  const CAD_X0 = 6510;
+  const CAD_Z0 = 6975;
+  const cadX = (mm) => +((mm - CAD_X0) / 1000).toFixed(3);
+  const cadZ = (mm) => +((mm - CAD_Z0) / 1000).toFixed(3);
+
   const FLOORPLAN_ROOMS = [
     {
       id: "主卧",
@@ -1727,25 +1855,195 @@
       pin: { x: 29.0, y: 65.5 },
       airPoint: null,
     },
+    {
+      id: "衣帽间",
+      match: ["衣帽间", "closet"],
+      pin: { x: 46.0, y: 27.0 },
+      airPoint: null,
+    },
+    {
+      id: "主卫",
+      match: ["主卫", "master_bath"],
+      pin: { x: 46.0, y: 12.0 },
+      airPoint: null,
+    },
+    {
+      id: "餐厅",
+      match: ["餐厅", "dining", "咖啡"],
+      pin: { x: 61.0, y: 63.0 },
+      airPoint: null,
+    },
+    {
+      id: "厨房",
+      match: ["厨房", "kitchen"],
+      pin: { x: 85.0, y: 63.0 },
+      airPoint: null,
+    },
+    {
+      id: "过道",
+      match: ["过道", "走廊", "玄关", "hallway"],
+      pin: { x: 54.0, y: 42.0 },
+      airPoint: null,
+    },
+    {
+      id: "次卫",
+      match: ["次卫", "客卫", "公卫", "洗手间", "guest_bath"],
+      pin: { x: 74.0, y: 45.0 },
+      airPoint: null,
+    },
   ];
 
-  // Pinpoint fixture positions matching the exact 1024x1024 architectural render
-  function resolveLightFixturePos(light) {
-    const hay = `${light.entity_id || ""} ${light.name || ""} ${light.area || ""}`.toLowerCase();
-    if (hay.includes("color2") || hay.includes("落地灯")) {
-      return { x: 23.5, y: 61.5, radius: 19, kind: "floor" };
+  // Exact 1:1 CAD architectural fixture specs keyed uniquely per entity_id
+  function resolveLightFixtureSpec(light, idxInRoom = 0, countInRoom = 1) {
+    const eid = String(light.entity_id || "").toLowerCase();
+    const name = String(light.name || "").toLowerCase();
+    const hay = `${eid} ${name}`;
+    const room = inferLightRoom(light.area, light.name, light.entity_id);
+    const roomMeta = FLOORPLAN_ROOMS.find((r) => r.id === room);
+
+    const makeSpec = (roomId, style, pos, opts = {}) => ({
+      id: light.entity_id || `${roomId}:${idxInRoom}`,
+      kind: style,
+      style,
+      room: roomId,
+      pos,
+      floorPos: [pos[0], 0.055, pos[2]],
+      poolRadius: opts.poolRadius ?? 1.9,
+      stripLen: opts.stripLen ?? 0.78,
+      ry: opts.ry ?? 0,
+      baseIntensity: opts.baseIntensity ?? 2.3,
+      distance: opts.distance ?? 6.0,
+      x: roomMeta?.pin.x ?? 50,
+      y: roomMeta?.pin.y ?? 50,
+      radius: 18,
+    });
+
+    // --- 客厅 (11 entities) ---
+    if (eid.includes("zuo_she_deng_1") || name.includes("左射灯")) {
+      return makeSpec("客厅", "spot", [cadX(2430), 2.38, cadZ(9055)], { poolRadius: 1.7 });
     }
-    if (hay.includes("wy0d02") || hay.includes("轨道灯")) {
-      return { x: 29.5, y: 64.0, radius: 28, kind: "ceiling" };
+    if (eid.includes("zhong_she_deng_2") || name.includes("中射灯")) {
+      return makeSpec("客厅", "spot", [cadX(2730), 2.38, cadZ(9055)], { poolRadius: 1.7 });
     }
-    if (hay.includes("wy0c15") || hay.includes("射灯")) {
-      return { x: 29.0, y: 74.5, radius: 18, kind: "spot" };
+    if (eid.includes("you_she_deng_3") || name.includes("右射灯")) {
+      return makeSpec("客厅", "spot", [cadX(3030), 2.38, cadZ(9055)], { poolRadius: 1.7 });
     }
-    if (hay.includes("lamp4") || hay.includes("台灯") || hay.includes("儿童")) {
-      return { x: 74.5, y: 35.5, radius: 17, kind: "desk" };
+    if (eid.includes("ke_ting_she_deng") || name.includes("客厅射灯")) {
+      return makeSpec("客厅", "spot_pair", [cadX(4650), 2.38, cadZ(8950)], { poolRadius: 2.0 });
     }
-    const room = FLOORPLAN_ROOMS.find((r) => r.match.some((k) => hay.includes(k)));
-    return room ? { x: room.pin.x, y: room.pin.y, radius: 22, kind: "generic" } : null;
+    if (hay.includes("wy0c15") || (room === "客厅" && (name === "射灯" || eid.endsWith(".she_deng")))) {
+      return makeSpec("客厅", "spot_pair", [cadX(4650), 2.38, cadZ(10250)], { poolRadius: 2.0 });
+    }
+    if (eid.includes("ci_xi_deng_01") || name.includes("磁吸灯01")) {
+      return makeSpec("客厅", "track", [cadX(2260), 2.38, cadZ(11190)], { poolRadius: 1.9, stripLen: 0.85 });
+    }
+    if (eid.includes("ci_xi_deng_02") || name.includes("磁吸灯02")) {
+      return makeSpec("客厅", "track", [cadX(3460), 2.38, cadZ(11190)], { poolRadius: 1.9, stripLen: 0.85 });
+    }
+    if (eid.includes("ci_xi_deng_03") || name.includes("磁吸灯03")) {
+      return makeSpec("客厅", "track", [cadX(4660), 2.38, cadZ(11190)], { poolRadius: 1.9, stripLen: 0.85 });
+    }
+    if (hay.includes("wy0d02") || name.includes("磁吸轨道灯")) {
+      return makeSpec("客厅", "track", [cadX(3180), 2.38, cadZ(7520)], { poolRadius: 2.6, stripLen: 2.2 });
+    }
+    if (eid.includes("dian_shi_qiang_deng_dai") || name.includes("电视墙灯带")) {
+      return makeSpec("客厅", "strip", [cadX(3460), 2.34, cadZ(11580)], { poolRadius: 2.1, stripLen: 4.0 });
+    }
+    if (hay.includes("color2") || name.includes("落地灯")) {
+      return makeSpec("客厅", "floor", [-5.15, 1.55, 1.48], { poolRadius: 2.35, baseIntensity: 2.35, distance: 6.4 });
+    }
+
+    // --- 主卧 (6 entities) ---
+    if (eid.includes("zuo_ce_diao_deng") || name.includes("左侧吊")) {
+      return makeSpec("主卧", "pendant", [cadX(1360), 1.34, cadZ(610)], { poolRadius: 1.65 });
+    }
+    if (eid.includes("you_ce_diao_deng") || name.includes("右侧吊")) {
+      return makeSpec("主卧", "pendant", [cadX(3960), 1.34, cadZ(610)], { poolRadius: 1.65 });
+    }
+    if (eid.includes("she_deng_1") || name.includes("射灯1")) {
+      return makeSpec("主卧", "spot", [cadX(2295), 2.38, cadZ(2620)], { poolRadius: 1.75 });
+    }
+    if (eid.includes("she_deng_2") || name.includes("射灯2")) {
+      return makeSpec("主卧", "spot", [cadX(2695), 2.38, cadZ(2620)], { poolRadius: 1.75 });
+    }
+    if (room === "主卧" && (eid === "light.she_deng" || name === "射灯" || name === "射")) {
+      return makeSpec("主卧", "spot", [cadX(3195), 2.38, cadZ(2620)], { poolRadius: 1.85 });
+    }
+    if (eid.includes("ding_bu_deng_dai") && room === "主卧") {
+      return makeSpec("主卧", "strip", [cadX(2660), 2.35, cadZ(320)], { poolRadius: 2.0, stripLen: 3.1 });
+    }
+
+    // --- 衣帽间 ---
+    if (room === "衣帽间" || eid.includes("yi_mao_jian")) {
+      return makeSpec("衣帽间", "spot_pair", [cadX(5520), 2.38, cadZ(3600)], { poolRadius: 2.0, ry: Math.PI / 2 });
+    }
+
+    // --- 主卫 (3 entities) ---
+    if (eid.includes("zhu_wei_she_deng") || name.includes("主卫射")) {
+      return makeSpec("主卫", "spot_pair", [cadX(5920), 2.22, cadZ(680)], { poolRadius: 1.6 });
+    }
+    if (eid.includes("zhu_wei_deng_dai") || name.includes("主卫灯带")) {
+      return makeSpec("主卫", "strip", [cadX(5775), 2.08, cadZ(1620)], { poolRadius: 1.4, stripLen: 1.15 });
+    }
+    if (eid.includes("zhu_wei_xi_shou_chi") || name.includes("洗手池")) {
+      return makeSpec("主卫", "spot", [cadX(5775), 2.22, cadZ(1950)], { poolRadius: 1.4 });
+    }
+
+    // --- 书房 (2 entities) ---
+    if (room === "书房" && (eid.includes("ding_bu_deng_dai") || name.includes("灯带"))) {
+      return makeSpec("书房", "strip", [cadX(2660), 2.35, cadZ(4200)], { poolRadius: 1.9, stripLen: 2.8 });
+    }
+    if (room === "书房") {
+      return makeSpec("书房", "spot_pair", [cadX(2350), 2.38, cadZ(5670)], { poolRadius: 1.9 });
+    }
+
+    // --- 儿童房 (2 entities) ---
+    if (hay.includes("lamp4") || name.includes("台灯")) {
+      return makeSpec("儿童房", "desk", [3.85, 1.15, -2.18], { poolRadius: 2.1, baseIntensity: 2.5, distance: 5.8 });
+    }
+    if (room === "儿童房") {
+      return makeSpec("儿童房", "pendant", [cadX(10550), 1.36, cadZ(1820)], { poolRadius: 1.75 });
+    }
+
+    // --- 餐厅 / 厨房 / 过道 / 次卫 ---
+    if (room === "餐厅") {
+      return makeSpec("餐厅", "pendant", [cadX(7000), 1.68, cadZ(8750)], { poolRadius: 2.2 });
+    }
+    if (room === "厨房") {
+      return makeSpec("厨房", "spot_quad", [cadX(11450), 2.38, cadZ(8550)], { poolRadius: 2.2 });
+    }
+    if (room === "过道") {
+      return makeSpec("过道", "spot_pair", [cadX(7310), 2.38, cadZ(5670)], { poolRadius: 1.9 });
+    }
+    if (room === "次卫") {
+      return makeSpec("次卫", "spot_pair", [cadX(9250), 2.22, cadZ(6450)], { poolRadius: 1.8 });
+    }
+
+    // Fallback for any other future light in any room
+    const fallbackCenters = {
+      客厅: [cadX(3250), 2.36, cadZ(9350)],
+      主卧: [cadX(2660), 2.36, cadZ(2150)],
+      儿童房: [cadX(9500), 2.36, cadZ(3600)],
+      书房: [cadX(2660), 2.36, cadZ(5600)],
+      餐厅: [cadX(7800), 2.36, cadZ(8750)],
+      厨房: [cadX(11450), 2.36, cadZ(8550)],
+      衣帽间: [cadX(5600), 2.36, cadZ(3600)],
+      主卫: [cadX(5800), 2.22, cadZ(1100)],
+      过道: [cadX(7310), 2.36, cadZ(5670)],
+      次卫: [cadX(9250), 2.22, cadZ(6450)],
+    };
+    const base = fallbackCenters[room];
+    if (!base) return null;
+    const cols = Math.max(1, Math.min(3, countInRoom));
+    const col = idxInRoom % cols;
+    const row = Math.floor(idxInRoom / cols);
+    const ox = (col - (cols - 1) / 2) * 0.65;
+    const oz = (row - 0.5) * 0.55;
+    return makeSpec(room, "spot", [base[0] + ox, base[1], base[2] + oz], { poolRadius: 1.75 });
+  }
+
+  function resolveLightFixturePos(light, idxInRoom = 0, countInRoom = 1) {
+    return resolveLightFixtureSpec(light, idxInRoom, countInRoom);
   }
 
   function resolveFloorplanState(hass) {
@@ -1866,8 +2164,8 @@
           return def.match.some((k) => hay.includes(k));
         }) || null;
       const lights = lightVm.lights.filter((l) => {
-        const area = String(l.area || "").toLowerCase();
-        return def.match.some((k) => area.includes(k));
+        const zone = inferLightRoom(l.area, l.name, l.entity_id);
+        return def.id === zone || def.match.some((k) => zone.toLowerCase().includes(k));
       });
       const temp =
         safeNumber(therm?.current_temperature) ??
@@ -1893,10 +2191,19 @@
       };
     });
 
+    const roomLightCounts = new Map();
+    const roomLightIdx = new Map();
+    for (const l of lightVm.lights) {
+      const z = inferLightRoom(l.area, l.name, l.entity_id);
+      roomLightCounts.set(z, (roomLightCounts.get(z) || 0) + 1);
+    }
     const fixtures = lightVm.lights
       .map((l) => {
-        const pos = resolveLightFixturePos(l);
-        return pos ? { light: l, rgb: getLightAccentRgb(l), ...pos } : null;
+        const z = inferLightRoom(l.area, l.name, l.entity_id);
+        const idx = roomLightIdx.get(z) || 0;
+        roomLightIdx.set(z, idx + 1);
+        const spec = resolveLightFixtureSpec(l, idx, roomLightCounts.get(z) || 1);
+        return spec ? { light: l, rgb: getLightAccentRgb(l), ...spec } : null;
       })
       .filter(Boolean);
 
@@ -2653,19 +2960,24 @@
       box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.16);
     }
 
-    /* Clean 1-line 4-room Switcher Strip inside Bottom Drawer (fits 100% on 360px+ without clipping!) */
+    /* Horizontally scrollable room Switcher Strip inside Bottom Drawer */
     .room-strip {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
       gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: 2px;
+      padding-bottom: 1px;
     }
+    .room-strip::-webkit-scrollbar { display: none; }
     .room-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 6px 4px;
+      padding: 6px 10px;
+      flex-shrink: 0;
       border-radius: 999px;
       background: var(--fp-card-bg);
       color: var(--fp-muted);
@@ -3086,7 +3398,51 @@
       syncGroup("[data-proj-room]", this._projected.rooms, 14, 15, 85);
       syncGroup("[data-proj-purifier]", this._projected.purifiers, 16, 17, 83);
       syncGroup("[data-proj-ac]", this._projected.acs, 14, 15, 85);
-      syncGroup("[data-proj-fixture]", this._projected.fixtures, 15, 13, 87);
+
+      // Individual fixture dials when zoomed: apply lightweight 2D separation so close spotlights never overlap
+      const fixNodes = [];
+      overlay.querySelectorAll("[data-proj-fixture]").forEach((el) => {
+        const key = el.dataset.projKey;
+        const p = this._projected.fixtures?.[key];
+        if (!p || !p.visible) {
+          el.style.display = "none";
+          return;
+        }
+        el.style.display = "";
+        fixNodes.push({
+          el,
+          x: clamp(p.x, 13, 87),
+          y: clamp(p.y, 15, maxY),
+        });
+      });
+      if (fixNodes.length > 1) {
+        fixNodes.sort((a, b) => a.x - b.x || a.y - b.y);
+        const minDist = 9.5;
+        for (let iter = 0; iter < 3; iter++) {
+          for (let i = 0; i < fixNodes.length; i++) {
+            for (let j = i + 1; j < fixNodes.length; j++) {
+              const a = fixNodes[i];
+              const b = fixNodes[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < minDist) {
+                const push = (minDist - dist) * 0.52;
+                const nx = dist > 0.01 ? dx / dist : 1;
+                const ny = dist > 0.01 ? dy / dist : 0;
+                a.x = clamp(a.x - nx * push, 13, 87);
+                a.y = clamp(a.y - ny * push, 15, maxY);
+                b.x = clamp(b.x + nx * push, 13, 87);
+                b.y = clamp(b.y + ny * push, 15, maxY);
+              }
+            }
+          }
+        }
+      }
+      for (const n of fixNodes) {
+        n.el.style.left = `${n.x.toFixed(2)}%`;
+        n.el.style.top = `${n.y.toFixed(2)}%`;
+      }
     }
 
     _renderDrawer(fp, room) {
@@ -3104,10 +3460,14 @@
       if (room.needsVentilation) badges.push({ text: `CO₂ ${room.co2} · 建议通风`, color: "#d97706" });
       if (air?.filter_life != null) badges.push({ text: `滤芯 ${air.filter_life}%`, color: null });
 
+      const drawerRooms = fp.rooms.filter(
+        (r) => (r.lights?.length || 0) > 0 || r.therm || r.ac || r.air
+      );
+
       return `
         <div class="room-drawer">
           <div class="room-strip">
-            ${fp.rooms
+            ${drawerRooms
               .map((r) => {
                 const active = r.id === room.id;
                 return `
@@ -3203,8 +3563,8 @@
                       const [r, g, b] = getLightAccentRgb(l);
                       return `
                         <button class="light-chip ${l.is_on ? "on" : ""}" data-fp-action="toggle-light" data-eid="${escapeHtml(l.entity_id)}">
-                          <span class="dot" style="background:${l.is_on ? `rgb(${r},${g},${b})` : "var(--fp-muted)"};"></span>
-                          <span>${escapeHtml(l.name)}${l.is_on && l.brightness_pct ? ` ${l.brightness_pct}%` : ""}</span>
+                          <span class="dot" style="background:${!l.available ? "#9ca3af" : l.is_on ? `rgb(${r},${g},${b})` : "var(--fp-muted)"};"></span>
+                          <span>${escapeHtml(l.name)}${!l.available ? " (离线)" : l.is_on && l.brightness_pct ? ` ${l.brightness_pct}%` : ""}</span>
                         </button>`;
                     })
                     .join("")}
@@ -3433,31 +3793,61 @@
           }
         }
 
-        // 3. Light Fixture Xiaomi Circular Luminous Arc-Ring Dials (in 灯光 layer or when zoomed into a room!)
-        const visibleFixtures =
-          this._layer === "lights"
-            ? fp.fixtures
-            : isZoomed
-            ? fp.fixtures.filter((f) => zoomedRoom.lights.some((l) => l.entity_id === f.light.entity_id))
-            : [];
-
-        for (const f of visibleFixtures) {
-          const [r, g, b] = getLightAccentRgb(f.light);
-          const on = Boolean(f.light.is_on);
-          const bri = on ? clamp(f.light.brightness_pct || 75, 5, 100) : 0;
-          const color = on ? `rgb(${r},${g},${b})` : "#64748b";
-          const p = this._projected.fixtures?.[f.kind];
-          overlayParts.push(
-            buildMiRingHtml({
-              value: on ? `${bri}%` : "关",
-              pct: on ? bri / 100 : 0,
-              color,
-              iconSvg: ICON_SUN_SM,
-              label: isZoomed ? f.light.name : "",
-              compact: !isZoomed,
-              attrs: `style="${posStyle(p, f.x, f.y, 15)}" data-proj-fixture="1" data-proj-key="${escapeHtml(f.kind)}" data-fp-action="toggle-light" data-eid="${escapeHtml(f.light.entity_id)}" title="${escapeHtml(f.light.name)}"`,
-            })
+        // 4. Lighting Layer Indicators: Room Summary Rings in Overview -> Individual Fixture Dials when Zoomed!
+        if (!isZoomed && this._layer === "lights") {
+          for (const r of fp.rooms) {
+            if (!r.lights || r.lights.length === 0) continue;
+            const onLights = r.lights.filter((l) => l.available && l.is_on);
+            const isOn = onLights.length > 0;
+            const [cr, cg, cb] = isOn ? getLightAccentRgb(onLights[0]) : [100, 116, 139];
+            const color = isOn ? `rgb(${cr},${cg},${cb})` : "#64748b";
+            const p = this._projected.rooms?.[r.id];
+            const val = isOn
+              ? r.lights.length === 1
+                ? `${onLights[0].brightness_pct || 100}%`
+                : `${onLights.length}/${r.lights.length}`
+              : "关";
+            const pct = isOn
+              ? r.lights.length === 1
+                ? clamp((onLights[0].brightness_pct || 100) / 100, 0.1, 1)
+                : clamp(onLights.length / r.lights.length, 0.12, 1)
+              : 0;
+            overlayParts.push(
+              buildMiRingHtml({
+                value: val,
+                pct,
+                color,
+                iconSvg: ICON_SUN_SM,
+                label: r.id,
+                compact: true,
+                attrs: `style="${posStyle(p, r.pin.x, r.pin.y, 14, 15, 85)}" data-proj-room="1" data-proj-key="${escapeHtml(r.id)}" data-fp-action="zoom-room" data-room="${escapeHtml(r.id)}"`,
+              })
+            );
+          }
+        } else if (isZoomed) {
+          const visibleFixtures = fp.fixtures.filter(
+            (f) =>
+              f.room === zoomedRoom.id ||
+              zoomedRoom.lights.some((l) => l.entity_id === f.light.entity_id)
           );
+          for (const f of visibleFixtures) {
+            const [r, g, b] = getLightAccentRgb(f.light);
+            const on = Boolean(f.light.available && f.light.is_on);
+            const bri = on ? clamp(f.light.brightness_pct || 75, 5, 100) : 0;
+            const color = on ? `rgb(${r},${g},${b})` : "#64748b";
+            const p = this._projected.fixtures?.[f.id];
+            overlayParts.push(
+              buildMiRingHtml({
+                value: !f.light.available ? "离线" : on ? `${bri}%` : "关",
+                pct: on ? bri / 100 : 0,
+                color,
+                iconSvg: ICON_SUN_SM,
+                label: f.light.name,
+                compact: false,
+                attrs: `style="${posStyle(p, f.x, f.y, 15)}" data-proj-fixture="1" data-proj-key="${escapeHtml(f.id)}" data-fp-action="toggle-light" data-eid="${escapeHtml(f.light.entity_id)}" title="${escapeHtml(f.light.name)}"`,
+              })
+            );
+          }
         }
 
         if (overlaySlot) {
@@ -3669,10 +4059,14 @@
     DEFAULT_ROUTES,
     kelvinToAccentRgb,
     isIndicatorLight,
+    cleanLightName,
+    inferLightRoom,
+    findLightsOverview,
     resolveLightsViewModel,
     resolveTabBadge,
     matchActiveRoute,
     resolveLightFixturePos,
+    resolveLightFixtureSpec,
     resolveFloorplanState,
   };
 })();

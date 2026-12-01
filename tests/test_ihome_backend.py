@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 # Reuse shared HA stub installer cleanly
 import tests.test_iair_backend as _iair_stubs  # noqa: E402, F401
 
-from custom_components.ihome import async_setup_entry  # noqa: E402
+from custom_components.ihome import _resolve_coordinator, async_setup_entry  # noqa: E402
 from custom_components.ihome.const import (  # noqa: E402
     DOMAIN,
     FRONTEND_RESOURCE_URL,
@@ -25,8 +25,10 @@ from custom_components.ihome.const import (  # noqa: E402
     THREE_JS_URL_PATH,
 )
 from custom_components.ihome.parser import (  # noqa: E402
+    clean_light_name,
     discover_room_acs,
     discover_room_lights,
+    infer_light_zone,
     normalize_ac_state,
     normalize_light_state,
 )
@@ -181,6 +183,41 @@ class TestIHomeBackend(unittest.TestCase):
 
         with patch("custom_components.ihome.add_extra_js_url", side_effect=lambda _h, _u: None):
             asyncio.run(run())
+
+    def test_xiaoyan_light_names_not_truncated_subzones_inferred_and_richest_entry_preferred(self):
+        self.assertEqual(clean_light_name("右侧吊灯", "主卧", "light.you_ce_diao_deng"), "右侧吊灯")
+        self.assertEqual(clean_light_name("主卫射灯", "主卧", "light.zhu_wei_she_deng"), "主卫射灯")
+        self.assertEqual(clean_light_name("过道灯", "过道", "light.guo_dao_deng"), "过道灯")
+        self.assertEqual(clean_light_name("咖啡灯", "餐厅", "light.ka_pei_deng"), "咖啡灯")
+        self.assertEqual(clean_light_name("客厅 磁吸轨道灯  灯", "客厅", "light.track"), "磁吸轨道灯")
+
+        self.assertEqual(infer_light_zone("主卧", "主卫射灯", "light.zhu_wei_she_deng"), "主卫")
+        self.assertEqual(infer_light_zone("主卧", "衣帽间灯", "light.yi_mao_jian_deng"), "衣帽间")
+        self.assertEqual(infer_light_zone("餐厅", "咖啡灯", "light.ka_pei_deng"), "餐厅")
+
+        # Stale truncated config entries self-heal from live hass.states friendly_name
+        hass = _iair_stubs.FakeHass(
+            [
+                _iair_stubs.FakeState("light.you_ce_diao_deng", "on", {"friendly_name": "右侧吊灯"}),
+                _iair_stubs.FakeState("light.zhu_wei_she_deng", "off", {"friendly_name": "主卫射灯"}),
+                _iair_stubs.FakeState("light.yi_mao_jian_deng", "on", {"friendly_name": "衣帽间灯"}),
+            ]
+        )
+        healed_pendant = normalize_light_state(hass, {"entity_id": "light.you_ce_diao_deng", "name": "右侧吊", "area": "主卧"})
+        healed_bath = normalize_light_state(hass, {"entity_id": "light.zhu_wei_she_deng", "name": "主卫射", "area": "主卧"})
+        healed_closet = normalize_light_state(hass, {"entity_id": "light.yi_mao_jian_deng", "name": "衣帽间", "area": "主卧"})
+        self.assertEqual(healed_pendant["name"], "右侧吊灯")
+        self.assertEqual(healed_pendant["area"], "主卧")
+        self.assertEqual(healed_bath["name"], "主卫射灯")
+        self.assertEqual(healed_bath["area"], "主卫")
+        self.assertEqual(healed_closet["name"], "衣帽间灯")
+        self.assertEqual(healed_closet["area"], "衣帽间")
+
+        # _resolve_coordinator selects the richer config entry when multiple entries exist
+        c_small = types.SimpleNamespace(lights_cfg=[{"entity_id": "light.a"}])
+        c_large = types.SimpleNamespace(lights_cfg=[{"entity_id": "light.a"}, {"entity_id": "light.b"}])
+        hass.data = {DOMAIN: {"entries": {"e1": c_small, "e2": c_large}}}
+        self.assertIs(_resolve_coordinator(hass, None), c_large)
 
 
 if __name__ == "__main__":

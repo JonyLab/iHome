@@ -168,9 +168,10 @@ const cz = (mm) => +((mm - CAD_Z0) / 1000).toFixed(3);
 export const ROOM_3D_CONFIG = {
   主卧: {
     id: "主卧",
+    hasHeating: true,
     center: [-3.85, 0.7, -4.9],
     labelPos: [-3.85, 2.85, -6.68],
-    acPos: [-3.85, 2.52, -6.68],
+    acPos: [cx(4190), 2.52, cz(2050)],
     camera: { theta: -0.58, phi: 0.76, radius: 7.6, target: [-3.75, 0.55, -4.85] },
     heatBounds: { x: -3.85, z: -4.9, w: 3.35, d: 3.55 },
     litFloor: { x1: cx(820), x2: cx(4435), z1: cz(120), z2: cz(4020) },
@@ -189,6 +190,7 @@ export const ROOM_3D_CONFIG = {
   },
   儿童房: {
     id: "儿童房",
+    hasHeating: true,
     center: [2.8, 0.7, -3.7],
     labelPos: [3.09, 2.85, -5.5],
     acPos: [3.09, 2.52, -5.5],
@@ -210,6 +212,7 @@ export const ROOM_3D_CONFIG = {
   },
   书房: {
     id: "书房",
+    hasHeating: true,
     center: [-3.5, 0.7, -1.45],
     labelPos: [-3.65, 2.68, -2.92],
     acPos: [-3.65, 2.5, -2.82],
@@ -233,9 +236,10 @@ export const ROOM_3D_CONFIG = {
   },
   客厅: {
     id: "客厅",
+    hasHeating: true,
     center: [-3.1, 0.7, 2.45],
     labelPos: [-3.25, 2.78, 0.1],
-    acPos: [-3.25, 2.52, 0.16],
+    acPos: [cx(1080), 2.52, cz(8650)],
     camera: { theta: -0.58, phi: 0.76, radius: 8.6, target: [-3.05, 0.55, 2.4] },
     heatBounds: { x: -3.05, z: 2.45, w: 4.9, d: 4.35 },
     litFloor: { x1: cx(800), x2: cx(6020), z1: cz(7020), z2: cz(11820) },
@@ -251,6 +255,110 @@ export const ROOM_3D_CONFIG = {
     ],
     purifierPos: null,
   },
+  衣帽间: {
+    id: "衣帽间",
+    hasHeating: false,
+    center: [cx(5970), 0.7, cz(3680)],
+    labelPos: [cx(5970), 2.68, cz(3680)],
+    acPos: null,
+    camera: { theta: -0.62, phi: 0.74, radius: 6.4, target: [cx(5970), 0.55, cz(3680)] },
+    heatBounds: { x: cx(5970), z: cz(3680), w: 2.9, d: 2.9 },
+    litFloor: { x1: cx(4435), x2: cx(7505), z1: cz(2150), z2: cz(5225) },
+    litWalls: [
+      [4435, 2950, 4435, 5225],
+      [4435, 5225, 5150, 5225],
+      [6050, 5225, 7505, 5225],
+      [7505, 2150, 7505, 5225],
+    ],
+    purifierPos: null,
+  },
+  主卫: {
+    id: "主卫",
+    hasHeating: false,
+    center: [cx(5970), 0.7, cz(1135)],
+    labelPos: [cx(5970), 2.68, cz(1135)],
+    acPos: null,
+    camera: { theta: -0.58, phi: 0.72, radius: 6.0, target: [cx(5970), 0.55, cz(1135)] },
+    heatBounds: { x: cx(5970), z: cz(1135), w: 2.9, d: 1.9 },
+    litFloor: { x1: cx(4435), x2: cx(7505), z1: cz(120), z2: cz(2150) },
+    litWalls: [
+      [4435, 120, 7505, 120],
+      [7505, 120, 7505, 2150],
+      [4435, 120, 4435, 2150],
+      [5150, 1550, 6400, 1550],
+    ],
+    purifierPos: null,
+  },
+  餐厅: {
+    id: "餐厅",
+    hasHeating: false,
+    center: [cx(7950), 0.7, cz(8750)],
+    labelPos: [cx(7950), 2.68, cz(8750)],
+    acPos: null,
+    camera: { theta: -0.64, phi: 0.76, radius: 7.4, target: [cx(7950), 0.55, cz(8750)] },
+    heatBounds: { x: cx(8050), z: cz(8700), w: 3.8, d: 3.1 },
+    litFloor: { x1: cx(6050), x2: cx(10150), z1: cz(7020), z2: cz(10370) },
+    litWalls: [
+      [6050, 7020, 10150, 7020],
+      [7280, 10370, 10150, 10370],
+      [10150, 7020, 10150, 7750],
+      [10150, 9650, 10150, 10370],
+    ],
+    purifierPos: null,
+  },
+  厨房: {
+    id: "厨房",
+    hasHeating: false,
+    center: [cx(11520), 0.7, cz(8700)],
+    labelPos: [cx(11520), 2.68, cz(8700)],
+    acPos: null,
+    camera: { theta: -0.72, phi: 0.74, radius: 6.8, target: [cx(11520), 0.55, cz(8700)] },
+    heatBounds: { x: cx(11520), z: cz(8700), w: 2.6, d: 3.1 },
+    litFloor: { x1: cx(10150), x2: cx(12900), z1: cz(7015), z2: cz(10370) },
+    litWalls: [
+      [10150, 7020, 12900, 7015],
+      [12900, 7015, 12900, 10370],
+      [10150, 10370, 11350, 10370],
+      [12150, 10370, 12600, 10370],
+    ],
+    purifierPos: null,
+  },
+  过道: {
+    id: "过道",
+    hasHeating: false,
+    center: [cx(7100), 0.7, cz(5850)],
+    labelPos: [cx(7100), 2.68, cz(5670)],
+    acPos: null,
+    camera: { theta: -0.64, phi: 0.74, radius: 6.8, target: [cx(7100), 0.55, cz(5850)] },
+    heatBounds: { x: cx(7200), z: cz(5670), w: 4.0, d: 0.85 },
+    litFloor: { x1: cx(5150), x2: cx(9650), z1: cz(5225), z2: cz(7020) },
+    litWalls: [
+      [6050, 5225, 8250, 5225],
+      [6050, 6120, 7505, 6120],
+      [5150, 6450, 5150, 7020],
+      [6050, 6120, 6050, 7020],
+    ],
+    purifierPos: null,
+  },
+  次卫: {
+    id: "次卫",
+    hasHeating: false,
+    center: [cx(9800), 0.7, cz(6250)],
+    labelPos: [cx(9800), 2.68, cz(6250)],
+    acPos: null,
+    camera: { theta: -0.72, phi: 0.74, radius: 6.2, target: [cx(9800), 0.55, cz(6250)] },
+    heatBounds: { x: cx(9800), z: cz(6250), w: 4.2, d: 1.6 },
+    litFloor: { x1: cx(7505), x2: cx(12050), z1: cz(5225), z2: cz(7020) },
+    litWalls: [
+      [9150, 5225, 11105, 5225],
+      [11105, 5225, 12050, 5225],
+      [12050, 5225, 12050, 7015],
+      [7505, 7020, 12050, 7020],
+      [7505, 6120, 7505, 7020],
+      [9650, 6120, 9650, 7020],
+    ],
+    purifierPos: null,
+  },
 };
 
 const OVERVIEW_CAMERA = {
@@ -260,13 +368,7 @@ const OVERVIEW_CAMERA = {
   target: [0.0, 0.25, -0.1],
 };
 
-// Exact 3D positions of the 4 real lighting fixtures
-const FIXTURE_3D_SPECS = {
-  floor: { pos: [-5.15, 1.55, 1.48], floorPos: [-5.15, 0.055, 1.48], room: "客厅", distance: 6.4, baseIntensity: 2.35, poolRadius: 2.35 },
-  ceiling: { pos: [-3.35, 2.25, 2.38], floorPos: [-3.35, 0.055, 2.38], room: "客厅", distance: 8.4, baseIntensity: 3.1, poolRadius: 3.3 },
-  spot: { pos: [-3.15, 2.15, 4.18], floorPos: [-3.15, 0.055, 4.18], room: "客厅", distance: 5.6, baseIntensity: 2.2, poolRadius: 2.1 },
-  desk: { pos: [3.85, 1.15, -2.18], floorPos: [3.85, 0.055, -2.18], room: "儿童房", distance: 5.8, baseIntensity: 2.5, poolRadius: 2.1 },
-};
+const FIXTURE_3D_SPECS = {};
 
 // ---------------------------------------------------------------------------
 // Autonomous 3D Pet Cat Obstacle-Free Waypoint Graph (Primary Habitat: 客厅 ③)
@@ -603,7 +705,7 @@ function createCurvedAirflowGeo(width = 0.78, length = 1.05, drop = 0.62) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y0 = pos.getY(i); // +length/2 (vent) -> -length/2 (tip)
-    const t = (length / 2 - y0) / length; // 0 at vent -> 1 at tip
+    const t = Math.max(0, Math.min(1, (length / 2 - y0) / length)); // 0 at vent -> 1 at tip
     const spread = 1 + t * 0.45;
     const z = t * length * 0.88;
     const y = -Math.pow(t, 1.35) * drop;
@@ -1258,6 +1360,96 @@ export class IHome3DScene {
       };
     };
 
+    // Architectural concealed ceiling ducted AC (风管机 A/S 侧出风口 + A/R 侧回风口)
+    const addDuctedAC = (roomId, x, y, z, ry = 0, soffitLen = 2.05, soffitDepth = 0.40) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.y = ry;
+      addRounded(soffitLen, 0.22, soffitDepth, 0, 0, 0, this._matFurn, 0.04, 0.015, 0, g);
+
+      const frontZ = soffitDepth / 2 + 0.004;
+      // Supply linear bar grille (A/S) + inner louver fin
+      const supplyX = -soffitLen * 0.16;
+      const supplyW = Math.min(1.04, soffitLen * 0.50);
+      const supplySlot = new THREE.Mesh(new THREE.BoxGeometry(supplyW, 0.044, 0.018), this._matDarkAccent);
+      supplySlot.position.set(supplyX, -0.025, frontZ);
+      g.add(supplySlot);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(supplyW - 0.04, 0.009, 0.024), this._matFurn);
+      fin.position.set(supplyX, -0.025, frontZ + 0.004);
+      g.add(fin);
+
+      // Return linear bar grille (A/R)
+      const retX = soffitLen * 0.28;
+      const retW = Math.min(0.68, soffitLen * 0.32);
+      const retSlot = new THREE.Mesh(new THREE.BoxGeometry(retW, 0.044, 0.018), this._matDarkAccent);
+      retSlot.position.set(retX, -0.025, frontZ);
+      g.add(retSlot);
+
+      const glowVentMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const glowVent = new THREE.Mesh(new THREE.BoxGeometry(supplyW - 0.04, 0.036, 0.022), glowVentMat);
+      glowVent.position.set(supplyX, -0.025, frontZ + 0.008);
+      glowVent.renderOrder = 6;
+      g.add(glowVent);
+
+      const breezeGroup = new THREE.Group();
+      breezeGroup.position.set(supplyX, -0.03, frontZ + 0.016);
+      breezeGroup.visible = false;
+
+      const plumeMat = new THREE.MeshBasicMaterial({
+        map: this._acBreezeTex,
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const plumeMesh = new THREE.Mesh(createCurvedAirflowGeo(0.98, 1.45, 0.68), plumeMat);
+      plumeMesh.renderOrder = 6;
+      breezeGroup.add(plumeMesh);
+
+      const waves = [];
+      const waveGeo = createCurvedAirflowGeo(0.92, 0.44, 0.16);
+      for (let i = 0; i < 3; i++) {
+        const wMat = new THREE.MeshBasicMaterial({
+          map: this._acBreezeTex,
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const wMesh = new THREE.Mesh(waveGeo, wMat);
+        wMesh.renderOrder = 7;
+        wMesh.userData = { phase: i / 3 };
+        breezeGroup.add(wMesh);
+        waves.push(wMesh);
+      }
+
+      const acLight = new THREE.PointLight(0x38bdf8, 0, 4.2, 1.5);
+      acLight.position.set(0, -0.35, 0.55);
+      breezeGroup.add(acLight);
+
+      g.add(breezeGroup);
+      this.homeGroup.add(g);
+      this._acUnits[roomId] = {
+        group: breezeGroup,
+        glowVentMat,
+        plumeMat,
+        waves,
+        acLight,
+        active: false,
+        isHeat: false,
+      };
+    };
+
     // Iconic Xiaomi round robot vacuum with LiDAR turret
     const addRobotVacuum = (x, z) => {
       const g = new THREE.Group();
@@ -1485,7 +1677,7 @@ export class IHome3DScene {
     addArmchair(cx(660), cz(1620), 0.65); // West bay lounge chair
     addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.44, 20), cx(520), 0.22, cz(2220), this._matFurn);
     addPurifierTower("主卧", cx(1360), cz(3420), false);
-    addWallAC("主卧", cx(2660), 1.98, cz(320), 0);
+    addDuctedAC("主卧", cx(4210), 2.30, cz(2050), -Math.PI / 2, 1.92, 0.40);
 
     // --- ⑬ ⑭ ⑮ 主卫 + ⑫ ⑰ 衣帽间 ---
     addToilet(cx(5460), cz(920), -Math.PI / 2); // ⑭ 主卫马桶（朝西）
@@ -1536,11 +1728,28 @@ export class IHome3DScene {
     // Full-width 4.85m built-in TV console & wall TV
     addRounded(4.85, 0.38, 0.44, cx(3460), 0.21, cz(11460), this._matFurnAccent, 0.06, 0.025);
     addRounded(1.72, 0.92, 0.045, cx(3180), 0.98, cz(11660), this._matDarkAccent, 0.03, 0.01);
-    addWallAC("客厅", cx(3260), 1.98, cz(7220), 0);
+    // 4.0m south & 2.6m north slim architectural ceiling track channels + concealed West bulkhead ducted AC
+    addMesh(new THREE.BoxGeometry(4.0, 0.018, 0.030), cx(3460), 2.40, cz(11190), this._matFurnAccent);
+    addMesh(new THREE.BoxGeometry(2.6, 0.018, 0.030), cx(3180), 2.40, cz(7520), this._matFurnAccent);
+    addDuctedAC("客厅", cx(1040), 2.30, cz(8680), Math.PI / 2, 2.18, 0.42);
     addRobotVacuum(cx(5480), cz(7620));
 
     // --- ⑤ 餐厅 + ⑥ 餐边柜 + ⑦ 厨房 ---
     addRounded(1.85, 0.06, 0.92, cx(7000), 0.72, cz(8750), this._matFurn, 0.12, 0.02); // 餐桌
+    // Dining wave artistic chandelier sculpture
+    const dWaveCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(cx(6320), 1.72, cz(8750)),
+      new THREE.Vector3(cx(6660), 1.76, cz(8670)),
+      new THREE.Vector3(cx(7000), 1.71, cz(8750)),
+      new THREE.Vector3(cx(7340), 1.76, cz(8830)),
+      new THREE.Vector3(cx(7680), 1.72, cz(8750)),
+    ]);
+    this.homeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(dWaveCurve, 24, 0.016, 8, false), this._matFurn));
+    for (const wx of [cx(6500), cx(7500)]) {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.68, 6), this._matDarkAccent);
+      cord.position.set(wx, 2.06, cz(8750));
+      this.homeGroup.add(cord);
+    }
     const dLegGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.7, 12);
     for (const [lx, lz] of [
       [cx(6220), cz(8420)], [cx(7780), cz(8420)],
@@ -1598,83 +1807,145 @@ export class IHome3DScene {
     this._buildCat();
   }
 
-  _buildLightFixtures() {
-    // Tall RGB Floor Lamp in Living Room
-    const buildFixture = (kind, spec) => {
-      const group = new THREE.Group();
-      const [x, y, z] = spec.pos;
-      const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffb347,
-        emissiveIntensity: 0,
-        roughness: 0.25,
-      });
+  _ensureFixtureNode(spec) {
+    const key = spec?.id || spec?.kind;
+    if (!key) return null;
+    const existing = this._fixtureNodes[key];
+    if (
+      existing &&
+      existing.spec.style === (spec.style || spec.kind) &&
+      existing.spec.pos[0] === spec.pos[0] &&
+      existing.spec.pos[1] === spec.pos[1] &&
+      existing.spec.pos[2] === spec.pos[2]
+    ) {
+      return existing;
+    }
+    if (existing) {
+      this.homeGroup.remove(existing.group);
+      delete this._fixtureNodes[key];
+    }
 
-      if (kind === "floor") {
-        // Weighted circular base + slender pole + glowing opal globe
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.035, 22), this._matFurnAccent);
-        base.position.set(x, 0.02, z);
-        group.add(base);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.48, 12), this._matFurnAccent);
-        pole.position.set(x, 0.76, z);
-        group.add(pole);
-        const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 18), bulbMat);
-        shade.position.set(x, y, z);
-        group.add(shade);
-      } else if (kind === "desk") {
-        // Minimalist Yeelight desk lamp
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.04, 16), this._matFurn);
-        base.position.set(x, 0.76, z);
-        group.add(base);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 10), this._matFurn);
-        stem.position.set(x, 0.95, z);
-        group.add(stem);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.07), bulbMat);
-        bar.position.set(x - 0.08, y, z);
-        group.add(bar);
-      } else if (kind === "ceiling") {
-        // Magnetic track light bar suspended cleanly at wall-top height
-        const track = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.05, 0.07), bulbMat);
-        track.position.set(x, y, z);
-        group.add(track);
-      } else if (kind === "spot") {
-        for (const ox of [-0.9, 0, 0.9]) {
-          const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.09, 14), bulbMat);
-          spot.position.set(x + ox, y, z);
-          group.add(spot);
-        }
-      }
+    const group = new THREE.Group();
+    const [x, y, z] = spec.pos;
+    const style = spec.style || spec.kind || "spot";
+    const ry = spec.ry || 0;
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffb347,
+      emissiveIntensity: 0,
+      roughness: 0.25,
+    });
 
-      const pointLight = new THREE.PointLight(0xffcb80, 0, spec.distance, 1.5);
+    let pointLight = null;
+    if (style === "floor") {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.035, 22), this._matFurnAccent);
+      base.position.set(x, 0.02, z);
+      group.add(base);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.48, 12), this._matFurnAccent);
+      pole.position.set(x, 0.76, z);
+      group.add(pole);
+      const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 18), bulbMat);
+      shade.position.set(x, y, z);
+      group.add(shade);
+      pointLight = new THREE.PointLight(0xffcb80, 0, spec.distance || 6.4, 1.5);
       pointLight.position.set(x, Math.max(0.9, y - 0.15), z);
       group.add(pointLight);
+    } else if (style === "desk") {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.04, 16), this._matFurn);
+      base.position.set(x, 0.76, z);
+      group.add(base);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 10), this._matFurn);
+      stem.position.set(x, 0.95, z);
+      group.add(stem);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.07), bulbMat);
+      bar.position.set(x - 0.08, y, z);
+      group.add(bar);
+      pointLight = new THREE.PointLight(0xffcb80, 0, spec.distance || 5.8, 1.5);
+      pointLight.position.set(x, Math.max(0.9, y - 0.15), z);
+      group.add(pointLight);
+    } else if (style === "pendant") {
+      const cordH = Math.max(0.1, 2.40 - y);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, cordH, 8), this._matDarkAccent);
+      cord.position.set(x, y + cordH / 2, z);
+      group.add(cord);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.035, 14), this._matDarkAccent);
+      cap.position.set(x, y + 0.02, z);
+      group.add(cap);
+      const shade = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), bulbMat);
+      shade.scale.set(1.1, 0.9, 1.1);
+      shade.position.set(x, y - 0.04, z);
+      group.add(shade);
+    } else if (style === "track") {
+      const tLen = spec.stripLen || 0.78;
+      const trackHolder = new THREE.Group();
+      trackHolder.position.set(x, y, z);
+      trackHolder.rotation.y = ry;
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(tLen, 0.045, 0.068), this._matDarkAccent);
+      trackHolder.add(housing);
+      const ledBar = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.2, tLen - 0.06), 0.025, 0.052), bulbMat);
+      ledBar.position.y = -0.018;
+      trackHolder.add(ledBar);
+      group.add(trackHolder);
+    } else if (style === "strip") {
+      const sLen = spec.stripLen || 2.8;
+      const stripBar = new THREE.Mesh(new THREE.BoxGeometry(sLen, 0.028, 0.045), bulbMat);
+      stripBar.position.set(x, y, z);
+      stripBar.rotation.y = ry;
+      group.add(stripBar);
+    } else {
+      // spot, spot_pair, spot_quad
+      const offsets =
+        style === "spot_quad"
+          ? [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]
+          : style === "spot_pair"
+          ? [[-0.36, 0], [0.36, 0]]
+          : [[0, 0]];
+      const sub = new THREE.Group();
+      sub.position.set(x, y, z);
+      sub.rotation.y = ry;
+      const bezelGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.022, 16);
+      const coreGeo = new THREE.CylinderGeometry(0.048, 0.052, 0.03, 14);
+      for (const [ox, oz] of offsets) {
+        const bezel = new THREE.Mesh(bezelGeo, this._matDarkAccent);
+        bezel.position.set(ox, 0.008, oz);
+        sub.add(bezel);
+        const core = new THREE.Mesh(coreGeo, bulbMat);
+        core.position.set(ox, 0, oz);
+        sub.add(core);
+      }
+      group.add(sub);
+    }
 
-      const poolMat = new THREE.MeshBasicMaterial({
-        map: this._glowTexture,
-        color: 0xffcb80,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -5,
-        polygonOffsetUnits: -5,
-      });
-      const pool = new THREE.Mesh(
-        new THREE.PlaneGeometry(spec.poolRadius * 2, spec.poolRadius * 2),
-        poolMat
-      );
-      pool.rotation.x = -Math.PI / 2;
-      pool.position.set(...spec.floorPos);
-      pool.renderOrder = 5;
-      group.add(pool);
+    const poolMat = new THREE.MeshBasicMaterial({
+      map: this._glowTexture,
+      color: 0xffcb80,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5,
+    });
+    const poolRadius = spec.poolRadius || 1.8;
+    const poolW = style === "strip" ? Math.max(poolRadius * 2, spec.stripLen || 2.8) : poolRadius * 2;
+    const poolD = style === "strip" ? poolRadius * 1.4 : poolRadius * 2;
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(poolW, poolD), poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.rotation.z = ry;
+    pool.position.set(...spec.floorPos);
+    pool.renderOrder = 5;
+    group.add(pool);
 
-      this.homeGroup.add(group);
-      this._fixtureNodes[kind] = { spec, group, bulbMat, pointLight, poolMat };
-    };
+    this.homeGroup.add(group);
+    const node = { spec: { ...spec, style }, group, bulbMat, pointLight, poolMat };
+    this._fixtureNodes[key] = node;
+    return node;
+  }
 
+  _buildLightFixtures() {
     for (const [kind, spec] of Object.entries(FIXTURE_3D_SPECS)) {
-      buildFixture(kind, spec);
+      this._ensureFixtureNode({ id: kind, style: kind, ...spec });
     }
   }
 
@@ -1682,24 +1953,26 @@ export class IHome3DScene {
     const wallH = 2.42;
     for (const room of Object.values(ROOM_3D_CONFIG)) {
       const b = room.heatBounds;
-      // Soft floor-heating glow sheet
-      const heatMat = new THREE.MeshBasicMaterial({
-        map: this._glowTexture,
-        color: 0xf97316,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -6,
-        polygonOffsetUnits: -6,
-      });
-      const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(b.w * 1.05, b.d * 1.05), heatMat);
-      heatMesh.rotation.x = -Math.PI / 2;
-      heatMesh.position.set(b.x, 0.062, b.z);
-      heatMesh.renderOrder = 6;
-      this.homeGroup.add(heatMesh);
-      this._heatMeshes[room.id] = { mesh: heatMesh, mat: heatMat, active: false };
+      if (room.hasHeating) {
+        // Soft floor-heating glow sheet
+        const heatMat = new THREE.MeshBasicMaterial({
+          map: this._glowTexture,
+          color: 0xf97316,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -6,
+          polygonOffsetUnits: -6,
+        });
+        const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(b.w * 1.05, b.d * 1.05), heatMat);
+        heatMesh.rotation.x = -Math.PI / 2;
+        heatMesh.position.set(b.x, 0.062, b.z);
+        heatMesh.renderOrder = 6;
+        this.homeGroup.add(heatMesh);
+        this._heatMeshes[room.id] = { mesh: heatMesh, mat: heatMat, active: false };
+      }
 
       // Lit-Room Glowing Crystal-Lantern Enclosure (true CAD stepped walls + FrontSide offset to eliminate Z-fighting!)
       if (room.litWalls && room.litFloor) {
@@ -2847,7 +3120,7 @@ export class IHome3DScene {
 
     // Reset all fixture lights & room lantern cubes first
     for (const node of Object.values(this._fixtureNodes)) {
-      node.pointLight.intensity = 0;
+      if (node.pointLight) node.pointLight.intensity = 0;
       node.bulbMat.emissiveIntensity = 0;
       node.poolMat.opacity = 0;
     }
@@ -2863,16 +3136,18 @@ export class IHome3DScene {
     const roomLightAcc = {};
     if (showLights) {
       for (const f of fpState.fixtures || []) {
-        const node = this._fixtureNodes[f.kind];
+        const node = this._ensureFixtureNode(f);
         if (!node || !f.light?.available || !f.light?.is_on) continue;
         const rgb = f.rgb || [255, 204, 128];
         const color = new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
         const bri = Math.max(0.28, Math.min(1, (f.light.brightness_pct || 75) / 100));
 
-        node.pointLight.color.copy(color);
-        node.pointLight.intensity = node.spec.baseIntensity * bri * preset.lightBoost;
+        if (node.pointLight) {
+          node.pointLight.color.copy(color);
+          node.pointLight.intensity = (node.spec.baseIntensity || 2.3) * bri * preset.lightBoost;
+        }
         node.bulbMat.emissive.copy(color);
-        node.bulbMat.emissiveIntensity = 1.75 * bri;
+        node.bulbMat.emissiveIntensity = 1.85 * bri;
         node.poolMat.color.copy(color);
         node.poolMat.opacity = Math.min(0.42, 0.28 * bri * preset.lightBoost);
 
@@ -3160,8 +3435,10 @@ export class IHome3DScene {
       }
     }
     const fixtures = {};
-    for (const [kind, spec] of Object.entries(FIXTURE_3D_SPECS)) {
-      fixtures[kind] = projectPoint([spec.pos[0], spec.pos[1] + 0.42, spec.pos[2]]);
+    for (const [id, node] of Object.entries(this._fixtureNodes)) {
+      const pos = node.spec?.pos;
+      if (!pos) continue;
+      fixtures[id] = projectPoint([pos[0], Math.min(2.35, pos[1] + 0.18), pos[2]]);
     }
     this.onProject({ rooms, purifiers, acs, fixtures });
   }
