@@ -36,7 +36,7 @@
 
 | 组件目录 | 版本 | HA 集成域 | 核心卡片 | 主要能力 |
 | --- | --- | --- | --- | --- |
-| [custom_components/ihome](custom_components/ihome) | `v1.2.10` | `ihome` | `ihome-floorplan-card`、`ihome-light-card`、`ihome-navbar` | Three.js r170 实时 3D 水晶玻璃数字孪生、2.5D 渲染回退、灯光 Bento 卡（色温 / RGB / 情景）、iOS 悬浮毛玻璃 5 Tab 底部栏 |
+| [custom_components/ihome](custom_components/ihome) | `v1.2.11` | `ihome` | `ihome-floorplan-card`、`ihome-light-card`、`ihome-navbar` | Three.js r170 实时 3D 水晶玻璃数字孪生、2.5D 渲染回退、灯光 Bento 卡（色温 / RGB / 情景）、iOS 悬浮毛玻璃 5 Tab 底部栏 |
 | [custom_components/itherm](custom_components/itherm) | `v1.3.6` | `itherm` | `itherm-card` | 多房间地暖聚合（兼容 `xiaomi_home` / `xiaomi_miot` 并自动排除空调）、工作日/周末 24h 智能排程 + 手动接管暂停、Wi-Fi 防抖离家节能、交互历史曲线 |
 | [custom_components/iair](custom_components/iair) | `v1.0.1` | `iair` | `iair-card` | 空净（`fan.*` / `switch.*` + `select.*`）与青萍 / 米家传感器（PM2.5、CO₂、甲醛 HCHO）同区自动配对、滞回自动风速策略、OKLCH 色阶卡片 |
 | [themes/itherm_bento.yaml](themes/itherm_bento.yaml) | — | 主题 | `iTherm Bento` | 无边框 Neo-Modern Bento 主题，原生支持亮色 / 暗色自动切换与冷蓝→暖橙语义色阶 |

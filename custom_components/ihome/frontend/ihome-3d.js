@@ -236,8 +236,36 @@ function createSoftGlowTexture() {
   return tex;
 }
 
-// Directional repeating thermal wave texture for flowing hot-water animation inside heating pipes
+// Seamless translucent Yellow <-> Amber <-> Orange gradient texture for flowing floor-heating stream
 function createPipeFlowTexture() {
+  const w = 512;
+  const h = 16;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0.0, "rgba(234, 88, 12, 0.28)");
+  grad.addColorStop(0.28, "rgba(249, 115, 22, 0.40)");
+  grad.addColorStop(0.50, "rgba(251, 146, 60, 0.58)");
+  grad.addColorStop(0.66, "rgba(245, 158, 11, 0.76)");
+  grad.addColorStop(0.78, "rgba(250, 204, 21, 0.88)");
+  grad.addColorStop(0.86, "rgba(253, 224, 71, 0.82)");
+  grad.addColorStop(0.94, "rgba(249, 115, 22, 0.46)");
+  grad.addColorStop(1.0, "rgba(234, 88, 12, 0.28)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Companion soft warm aura texture matching the moving yellow crest
+function createPipeFlowHaloTexture() {
   const w = 256;
   const h = 16;
   const canvas = document.createElement("canvas");
@@ -245,13 +273,11 @@ function createPipeFlowTexture() {
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0.0, "rgba(255, 160, 64, 0.0)");
-  grad.addColorStop(0.36, "rgba(255, 160, 64, 0.0)");
-  grad.addColorStop(0.56, "rgba(255, 168, 76, 0.42)");
-  grad.addColorStop(0.74, "rgba(255, 200, 102, 0.85)");
-  grad.addColorStop(0.84, "rgba(255, 238, 178, 1.0)");
-  grad.addColorStop(0.93, "rgba(255, 196, 98, 0.45)");
-  grad.addColorStop(1.0, "rgba(255, 160, 64, 0.0)");
+  grad.addColorStop(0.0, "rgba(255, 180, 32, 0.08)");
+  grad.addColorStop(0.45, "rgba(255, 185, 36, 0.25)");
+  grad.addColorStop(0.72, "rgba(255, 204, 48, 0.85)");
+  grad.addColorStop(0.88, "rgba(255, 185, 36, 0.28)");
+  grad.addColorStop(1.0, "rgba(255, 180, 32, 0.08)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
   const tex = new THREE.CanvasTexture(canvas);
@@ -595,6 +621,7 @@ export class IHome3DScene {
     }
     this._glowTexture = createSoftGlowTexture();
     this._pipeFlowTex = createPipeFlowTexture();
+    this._pipeFlowHaloTex = createPipeFlowHaloTexture();
     this._acBreezeTex = createACBreezeTexture();
     this._frostedWallTex = createFrostedGlassWallTexture();
     this._frostedRoughTex = createFrostedRoughnessTexture();
@@ -1725,34 +1752,46 @@ export class IHome3DScene {
         depthWrite: false,
       });
       const xrayMat = new THREE.MeshBasicMaterial({
-        color: 0xff8c38,
+        color: 0x60a5fa,
         transparent: true,
         opacity: 0.18,
         depthTest: false,
         depthWrite: false,
       });
-      const flowCoreMat = new THREE.MeshBasicMaterial({
+      const flowSolidMat = new THREE.MeshBasicMaterial({
         map: this._pipeFlowTex,
-        color: 0xffd166,
+        color: 0xffffff,
         transparent: true,
         opacity: 0,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
+        toneMapped: false,
+        depthTest: true,
+        depthWrite: false,
+      });
+      const flowXrayMat = new THREE.MeshBasicMaterial({
+        map: this._pipeFlowTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.NormalBlending,
+        toneMapped: false,
         depthTest: false,
         depthWrite: false,
       });
       const flowHaloMat = new THREE.MeshBasicMaterial({
-        map: this._pipeFlowTex,
-        color: 0xff6b1a,
+        map: this._pipeFlowHaloTex,
+        color: 0xff9500,
         transparent: true,
         opacity: 0,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
+        toneMapped: false,
         depthTest: false,
         depthWrite: false,
       });
 
       for (const pts of loops) {
         const smoothPts = roundOrthogonalPath(pts, 0.115, 10);
-        const coreGeo = createSmoothPipeGeo(smoothPts, 0.0115, 8, 2.2);
+        const coreGeo = createSmoothPipeGeo(smoothPts, 0.0115, 8, 4.6);
         const core = new THREE.Mesh(coreGeo, mat);
         core.renderOrder = 6;
         group.add(core);
@@ -1761,17 +1800,21 @@ export class IHome3DScene {
         xray.renderOrder = 6;
         group.add(xray);
 
-        const flowCore = new THREE.Mesh(coreGeo, flowCoreMat);
-        flowCore.renderOrder = 7;
-        group.add(flowCore);
+        const flowSolid = new THREE.Mesh(coreGeo, flowSolidMat);
+        flowSolid.renderOrder = 7;
+        group.add(flowSolid);
 
-        const flowHaloGeo = createSmoothPipeGeo(smoothPts, 0.026, 8, 2.2);
+        const flowXray = new THREE.Mesh(coreGeo, flowXrayMat);
+        flowXray.renderOrder = 7;
+        group.add(flowXray);
+
+        const flowHaloGeo = createSmoothPipeGeo(smoothPts, 0.024, 8, 4.6);
         const flowHalo = new THREE.Mesh(flowHaloGeo, flowHaloMat);
-        flowHalo.renderOrder = 7;
+        flowHalo.renderOrder = 6;
         group.add(flowHalo);
       }
       this.homeGroup.add(group);
-      this._heatPipes[roomId] = { group, mat, xrayMat, flowCoreMat, flowHaloMat, mode: "off" };
+      this._heatPipes[roomId] = { group, mat, xrayMat, flowSolidMat, flowXrayMat, flowHaloMat, mode: "off" };
     };
 
     // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet / Master Bath (parallel non-crossing trunks)
@@ -2105,21 +2148,19 @@ export class IHome3DScene {
         if (isHeatLayer) {
           if (room.isHeating) {
             pipe.mode = "heating";
-            pipe.mat.color.setHex(0xea580c);
-            pipe.mat.opacity = 0.18;
-            pipe.xrayMat.color.setHex(0xea580c);
-            pipe.xrayMat.opacity = 0.20;
-            pipe.flowCoreMat.color.setHex(0xffd166);
-            pipe.flowCoreMat.opacity = 0.72;
-            pipe.flowHaloMat.color.setHex(0xff6b1a);
-            pipe.flowHaloMat.opacity = 0.26;
+            pipe.mat.opacity = 0;
+            pipe.xrayMat.opacity = 0;
+            pipe.flowSolidMat.opacity = 0.20;
+            pipe.flowXrayMat.opacity = 0.42;
+            pipe.flowHaloMat.opacity = 0.12;
           } else if (room.thermOn) {
             pipe.mode = "standby";
             pipe.mat.color.setHex(0x17cea9);
             pipe.mat.opacity = 0.18;
             pipe.xrayMat.color.setHex(0x17cea9);
-            pipe.xrayMat.opacity = 0.20;
-            pipe.flowCoreMat.opacity = 0;
+            pipe.xrayMat.opacity = 0.22;
+            pipe.flowSolidMat.opacity = 0;
+            pipe.flowXrayMat.opacity = 0;
             pipe.flowHaloMat.opacity = 0;
           } else {
             pipe.mode = "off";
@@ -2127,7 +2168,8 @@ export class IHome3DScene {
             pipe.mat.opacity = 0.08;
             pipe.xrayMat.color.setHex(0x6495c9);
             pipe.xrayMat.opacity = 0.10;
-            pipe.flowCoreMat.opacity = 0;
+            pipe.flowSolidMat.opacity = 0;
+            pipe.flowXrayMat.opacity = 0;
             pipe.flowHaloMat.opacity = 0;
           }
         }
@@ -2334,8 +2376,10 @@ export class IHome3DScene {
       for (const h of Object.values(this._heatMeshes)) {
         if (h.active) h.mat.opacity = heatPulse;
       }
-      if (isHeatLayer && this._pipeFlowTex) {
-        this._pipeFlowTex.offset.x = (this._pipeFlowTex.offset.x - dt * 0.62) % 1;
+      if (isHeatLayer) {
+        const nextOff = ((this._pipeFlowTex?.offset.x || 0) - dt * 0.45) % 1;
+        if (this._pipeFlowTex) this._pipeFlowTex.offset.x = nextOff;
+        if (this._pipeFlowHaloTex) this._pipeFlowHaloTex.offset.x = nextOff;
       }
 
       // Animate purifier rising airflow rings + emerald/amber glowing top plume
