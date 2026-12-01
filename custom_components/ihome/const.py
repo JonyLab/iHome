@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ihome"
-VERSION = "1.2.9"
+VERSION = "1.2.10"
 
 FRONTEND_URL_PATH = "/ihome/ihome-cards.js"
 FRONTEND_RESOURCE_URL = f"{FRONTEND_URL_PATH}?v={VERSION}"

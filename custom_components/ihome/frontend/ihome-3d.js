@@ -292,10 +292,8 @@ function createFrostedRoughnessTexture() {
     // Heavier frosted blur at bottom (0.94) & delicate top rim (0.88), airy frosted mid (0.76)
     const base = v > 0.7 ? 0.78 + (v - 0.7) * 0.65 : v < 0.08 ? 0.88 : 0.76;
     for (let x = 0; x < size; x++) {
-      // Deterministic micro-grain noise for tactile frosted acid-etched glass
-      const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      const grain = (n - Math.floor(n) - 0.5) * 0.09;
-      const val = Math.max(0, Math.min(255, Math.round((base + grain) * 255)));
+      // Smooth grain-free frosted blur (avoids dispersion speckles under magnification)
+      const val = Math.max(0, Math.min(255, Math.round(base * 255)));
       const idx = (y * size + x) * 4;
       img.data[idx] = val;
       img.data[idx + 1] = val;
@@ -580,7 +578,7 @@ export class IHome3DScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
-    this.renderer.transmissionResolutionScale = 0.5;
+    this.renderer.transmissionResolutionScale = 0.85;
 
     this.canvas = this.renderer.domElement;
     this.canvas.style.display = "block";
@@ -687,8 +685,8 @@ export class IHome3DScene {
       transmission: 0.78,
       roughness: 0.46,
       roughnessMap: this._frostedRoughTex,
-      thickness: 0.35,
-      ior: 1.32,
+      thickness: 0.0,
+      ior: 1.35,
       reflectivity: 0.28,
       metalness: 0.0,
       transparent: false,
