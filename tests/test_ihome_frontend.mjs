@@ -318,7 +318,7 @@ function loadInSandbox() {
 
 test("registers ihome-floorplan-card, ihome-light-card, and ihome-navbar custom elements", () => {
   const { hooks, registry, customCards } = loadInSandbox();
-  assert.equal(hooks.CARD_VERSION, "1.2.14");
+  assert.equal(hooks.CARD_VERSION, "1.2.15");
   assert.equal(hooks.DEFAULT_ROUTES.length, 5);
   assert.equal(hooks.DEFAULT_ROUTES[0].id, "home");
   assert.ok(registry.has("ihome-floorplan-card"));
@@ -516,4 +516,35 @@ test("floorplan defaults to fullscreen on home view with bottom navbar visible, 
   fp.disconnectedCallback();
   nav.disconnectedCallback();
   await new Promise((r) => setTimeout(r, 110));
+});
+
+test("3D pet cat waypoint graph is fully connected and weighted toward living room", async () => {
+  const { CAT_WAYPOINTS, CAT_EDGES, findCatShortestPath, getCatGroundY } = await import(
+    "../custom_components/ihome/frontend/ihome-3d.js"
+  );
+  const allIds = Object.keys(CAT_WAYPOINTS);
+  const livingIds = allIds.filter((id) => CAT_WAYPOINTS[id].zone === "living");
+  const otherIds = allIds.filter((id) => CAT_WAYPOINTS[id].zone === "other");
+  assert.ok(livingIds.length >= 8);
+  assert.ok(otherIds.length >= 10);
+
+  for (const [a, b] of CAT_EDGES) {
+    assert.ok(CAT_WAYPOINTS[a], `Missing edge start node: ${a}`);
+    assert.ok(CAT_WAYPOINTS[b], `Missing edge end node: ${b}`);
+  }
+
+  for (const id of allIds) {
+    const path = findCatShortestPath("L_SOFA_M", id);
+    if (id === "L_SOFA_M") {
+      assert.deepEqual(path, ["L_SOFA_M"]);
+    } else {
+      assert.ok(path.length >= 2, `Expected path from L_SOFA_M to ${id}`);
+      assert.equal(path[0], "L_SOFA_M");
+      assert.equal(path[path.length - 1], id);
+    }
+  }
+
+  // On living room rug vs bare floor in kids' room
+  assert.ok(Math.abs(getCatGroundY(-3.36, 2.575) - 0.021) < 1e-4);
+  assert.equal(getCatGroundY(2.8, -3.7), 0);
 });

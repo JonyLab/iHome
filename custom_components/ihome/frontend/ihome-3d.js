@@ -268,6 +268,141 @@ const FIXTURE_3D_SPECS = {
   desk: { pos: [3.85, 1.15, -2.18], floorPos: [3.85, 0.055, -2.18], room: "儿童房", distance: 5.8, baseIntensity: 2.5, poolRadius: 2.1 },
 };
 
+// ---------------------------------------------------------------------------
+// Autonomous 3D Pet Cat Obstacle-Free Waypoint Graph (Primary Habitat: 客厅 ③)
+// ---------------------------------------------------------------------------
+
+export const CAT_WAYPOINTS = {
+  // --- 客厅 ③ Primary Habitat (cozy = true allows sitting & loafing/napping) ---
+  L_SUN_N:     { id: "L_SUN_N",     x: cx(920),   z: cz(9180),  zone: "living", cozy: true  }, // 西侧落地窗光斑北
+  L_SUN_S:     { id: "L_SUN_S",     x: cx(920),   z: cz(10250), zone: "living", cozy: true  }, // 西侧落地窗光斑南
+  L_SOFA_W:    { id: "L_SOFA_W",    x: cx(1880),  z: cz(8500),  zone: "living", cozy: true  }, // 沙发左前地毯
+  L_SOFA_M:    { id: "L_SOFA_M",    x: cx(3150),  z: cz(8500),  zone: "living", cozy: true  }, // 沙发正中地毯
+  L_GAP:       { id: "L_GAP",       x: cx(3780),  z: cz(8780),  zone: "living", cozy: false }, // 茶几与贵妃榻宽通道
+  L_CENTER_S:  { id: "L_CENTER_S",  x: cx(3350),  z: cz(10350), zone: "living", cozy: true  }, // 茶几南侧暖地毯中心
+  L_TV_W:      { id: "L_TV_W",      x: cx(2750),  z: cz(10780), zone: "living", cozy: false }, // 电视柜前西
+  L_TV_E:      { id: "L_TV_E",      x: cx(5250),  z: cz(10780), zone: "living", cozy: false }, // 客厅东南开阔区
+  L_EAST_N:    { id: "L_EAST_N",    x: cx(5350),  z: cz(8780),  zone: "living", cozy: false }, // 客厅东走廊北
+  L_EAST_S:    { id: "L_EAST_S",    x: cx(5350),  z: cz(10150), zone: "living", cozy: true  }, // 客厅东走廊南
+
+  // --- 餐厅 ⑤ / 厨房 ⑦ / 入户 ① & 走廊 / 书房 ④ / 主卧 ⑯ / 儿童房 ⑱ ---
+  D_WEST:      { id: "D_WEST",      x: cx(5880),  z: cz(8250),  zone: "other",  cozy: false }, // 餐客厅交界（避开扫地机）
+  D_NORTH_W:   { id: "D_NORTH_W",   x: cx(6250),  z: cz(7520),  zone: "other",  cozy: false }, // 餐厅北通道西
+  D_NORTH_E:   { id: "D_NORTH_E",   x: cx(9580),  z: cz(7520),  zone: "other",  cozy: false }, // 餐厅北通道东
+  D_ISLAND_E:  { id: "D_ISLAND_E",  x: cx(9580),  z: cz(8750),  zone: "other",  cozy: false }, // 岛台东侧厨房门前
+  K_CENTER:    { id: "K_CENTER",    x: cx(11150), z: cz(8750),  zone: "other",  cozy: false }, // 厨房中央（经敞开门洞）
+  F_ENTRY:     { id: "F_ENTRY",     x: cx(6700),  z: cz(10880), zone: "other",  cozy: false }, // 入户门厅（经入户门洞）
+  C_JUNC:      { id: "C_JUNC",      x: cx(5820),  z: cz(7220),  zone: "other",  cozy: false }, // 中央走廊南口
+  C_HALL_S:    { id: "C_HALL_S",    x: cx(5600),  z: cz(6750),  zone: "other",  cozy: false }, // 中央走廊南
+  C_HALL_M:    { id: "C_HALL_M",    x: cx(5600),  z: cz(6000),  zone: "other",  cozy: false }, // 中央走廊中（书房门外）
+  S_DOOR:      { id: "S_DOOR",      x: cx(4550),  z: cz(5800),  zone: "other",  cozy: false }, // 书房门内（经书房门洞）
+  S_MID:       { id: "S_MID",       x: cx(2650),  z: cz(5620),  zone: "other",  cozy: false }, // 书房中央过道
+  C_HALL_N:    { id: "C_HALL_N",    x: cx(5600),  z: cz(5650),  zone: "other",  cozy: false }, // 主卧套房门外
+  M_CLOSET_S:  { id: "M_CLOSET_S",  x: cx(5520),  z: cz(4700),  zone: "other",  cozy: false }, // 衣帽间南（经套房门洞）
+  M_CLOSET_N:  { id: "M_CLOSET_N",  x: cx(5520),  z: cz(2550),  zone: "other",  cozy: false }, // 衣帽间北
+  M_PASS:      { id: "M_PASS",      x: cx(3950),  z: cz(2550),  zone: "other",  cozy: false }, // 主卧门内（经主卧门洞）
+  M_SE:        { id: "M_SE",        x: cx(3850),  z: cz(3520),  zone: "other",  cozy: false }, // 主卧东南角
+  M_SOUTH:     { id: "M_SOUTH",     x: cx(2660),  z: cz(3520),  zone: "other",  cozy: false }, // 主卧床尾空地
+  C_EAST_HALL: { id: "C_EAST_HALL", x: cx(8820),  z: cz(5670),  zone: "other",  cozy: false }, // 儿童房门外东走廊
+  KIDS_DOOR:   { id: "KIDS_DOOR",   x: cx(9080),  z: cz(4620),  zone: "other",  cozy: false }, // 儿童房门内（避开净化器）
+  KIDS_OPEN:   { id: "KIDS_OPEN",   x: cx(9250),  z: cz(3920),  zone: "other",  cozy: false }, // 儿童房床尾空地
+};
+
+export const CAT_EDGES = [
+  // Living Room aisles
+  ["L_SUN_N", "L_SUN_S"],
+  ["L_SUN_N", "L_SOFA_W"],
+  ["L_SOFA_W", "L_SOFA_M"],
+  ["L_SOFA_M", "L_GAP"],
+  ["L_GAP", "L_EAST_N"],
+  ["L_EAST_N", "L_EAST_S"],
+  ["L_EAST_S", "L_CENTER_S"],
+  ["L_CENTER_S", "L_TV_W"],
+  ["L_EAST_S", "L_TV_E"],
+  ["L_TV_E", "L_TV_W"],
+  // Connections through open CAD doorways & hallways
+  ["L_EAST_N", "D_WEST"],
+  ["D_WEST", "D_NORTH_W"],
+  ["D_NORTH_W", "D_NORTH_E"],
+  ["D_NORTH_E", "D_ISLAND_E"],
+  ["D_ISLAND_E", "K_CENTER"],
+  ["L_TV_E", "F_ENTRY"],
+  ["D_NORTH_W", "C_JUNC"],
+  ["C_JUNC", "C_HALL_S"],
+  ["C_HALL_S", "C_HALL_M"],
+  ["C_HALL_M", "S_DOOR"],
+  ["S_DOOR", "S_MID"],
+  ["C_HALL_M", "C_HALL_N"],
+  ["C_HALL_N", "M_CLOSET_S"],
+  ["M_CLOSET_S", "M_CLOSET_N"],
+  ["M_CLOSET_N", "M_PASS"],
+  ["M_PASS", "M_SE"],
+  ["M_SE", "M_SOUTH"],
+  ["C_HALL_N", "C_EAST_HALL"],
+  ["C_EAST_HALL", "KIDS_DOOR"],
+  ["KIDS_DOOR", "KIDS_OPEN"],
+];
+
+const CAT_ADJACENCY = (() => {
+  const map = new Map();
+  for (const id of Object.keys(CAT_WAYPOINTS)) map.set(id, []);
+  for (const [a, b] of CAT_EDGES) {
+    if (map.has(a) && map.has(b)) {
+      map.get(a).push(b);
+      map.get(b).push(a);
+    }
+  }
+  return map;
+})();
+
+export function findCatShortestPath(fromId, toId) {
+  if (!CAT_WAYPOINTS[fromId] || !CAT_WAYPOINTS[toId]) return [];
+  if (fromId === toId) return [fromId];
+  const visited = new Set([fromId]);
+  const parent = new Map();
+  const queue = [fromId];
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++];
+    if (cur === toId) {
+      const path = [];
+      let p = toId;
+      while (p !== undefined) {
+        path.push(p);
+        p = parent.get(p);
+      }
+      path.reverse();
+      return path;
+    }
+    for (const next of CAT_ADJACENCY.get(cur) || []) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        parent.set(next, cur);
+        queue.push(next);
+      }
+    }
+  }
+  return [];
+}
+
+const LIVING_RUG_CX = cx(3150);
+const LIVING_RUG_CZ = cz(9550);
+const LIVING_RUG_HW = 1.825;
+const LIVING_RUG_HD = 1.675;
+const LIVING_RUG_R = 0.28;
+const LIVING_RUG_TOP_Y = 0.021;
+
+export function getCatGroundY(x, z) {
+  const qx = Math.abs(x - LIVING_RUG_CX) - (LIVING_RUG_HW - LIVING_RUG_R);
+  const qz = Math.abs(z - LIVING_RUG_CZ) - (LIVING_RUG_HD - LIVING_RUG_R);
+  const sd = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - LIVING_RUG_R;
+  if (sd <= -0.03) return LIVING_RUG_TOP_Y;
+  if (sd >= 0.03) return 0;
+  const t = (0.03 - sd) / 0.06;
+  const s = t * t * (3 - 2 * t);
+  return LIVING_RUG_TOP_Y * s;
+}
+
 function createSoftGlowTexture() {
   const size = 128;
   const canvas = document.createElement("canvas");
@@ -626,6 +761,7 @@ export class IHome3DScene {
     this._fixtureNodes = {};
     this._rainLines = null;
     this._starPoints = null;
+    this._cat = null;
 
     this._initRenderer();
     this._initLighting();
@@ -1457,6 +1593,9 @@ export class IHome3DScene {
     // 5. Build Floor-Heating Warm Thermal Glow Planes + Real 6-Loop CAD Spiral PEX Pipes + Invisible Room Hit Zones
     this._buildRoomZones();
     this._buildHeatingPipes();
+
+    // 6. Build Autonomous Cream-and-Ginger 3D Pet Cat
+    this._buildCat();
   }
 
   _buildLightFixtures() {
@@ -2049,6 +2188,514 @@ export class IHome3DScene {
     this._manifoldGroup = mf;
   }
 
+  // -------------------------------------------------------------------------
+  // Sculptural Cream-and-Ginger Bicolor 3D Pet Cat + Autonomous Navigation
+  // -------------------------------------------------------------------------
+
+  _buildCat() {
+    this._matCatCream = new THREE.MeshStandardMaterial({
+      color: 0xfff7ed,
+      emissive: 0xffe8cc,
+      emissiveIntensity: 0.16,
+      roughness: 0.70,
+      metalness: 0.02,
+    });
+    this._matCatGinger = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.16,
+      roughness: 0.68,
+      metalness: 0.02,
+    });
+    this._matCatPink = new THREE.MeshStandardMaterial({
+      color: 0xfda4af,
+      emissive: 0xfb7185,
+      emissiveIntensity: 0.12,
+      roughness: 0.65,
+      metalness: 0.0,
+    });
+    this._matCatEye = new THREE.MeshStandardMaterial({
+      color: 0x1c1917,
+      roughness: 0.16,
+      metalness: 0.10,
+    });
+    this._matCatCollar = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.15,
+      roughness: 0.45,
+      metalness: 0.08,
+    });
+    this._matCatBell = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.18,
+      roughness: 0.30,
+      metalness: 0.35,
+    });
+    this._matCatEyeHighlight = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    const root = new THREE.Group();
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: this._glowTexture,
+      color: 0x050a14,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.60), shadowMat);
+    shadowMesh.rotation.x = -Math.PI / 2;
+    shadowMesh.position.set(0, 0.005, 0);
+    shadowMesh.renderOrder = 3;
+    root.add(shadowMesh);
+
+    const rig = new THREE.Group();
+    root.add(rig);
+
+    const addPart = (geo, mat, parent, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    const torsoPivot = new THREE.Group();
+    torsoPivot.position.set(0, 0.165, 0);
+    rig.add(torsoPivot);
+
+    // Cream torso capsule oriented along +Z (forward)
+    const torsoGeo = new THREE.CapsuleGeometry(0.088, 0.19, 10, 18);
+    torsoGeo.rotateX(Math.PI / 2);
+    addPart(torsoGeo, this._matCatCream, torsoPivot, 0, 0, 0, 1.04, 0.96, 1.0);
+    // Soft puffy chest & ginger saddle/rump patches
+    addPart(new THREE.SphereGeometry(0.084, 16, 14), this._matCatCream, torsoPivot, 0, 0.010, 0.105, 1.0, 0.95, 0.95);
+    addPart(new THREE.SphereGeometry(0.082, 16, 14), this._matCatGinger, torsoPivot, 0, 0.038, -0.015, 1.02, 0.60, 1.26);
+    addPart(new THREE.SphereGeometry(0.068, 14, 12), this._matCatGinger, torsoPivot, 0, 0.026, -0.105, 1.0, 0.72, 1.05);
+
+    // Sky-blue collar + golden bell
+    addPart(new THREE.TorusGeometry(0.064, 0.013, 10, 22), this._matCatCollar, torsoPivot, 0, 0.044, 0.132, 1.02, 1.0, 1.0, 0.92, 0, 0);
+    addPart(new THREE.SphereGeometry(0.019, 12, 10), this._matCatBell, torsoPivot, 0, -0.008, 0.178);
+
+    // Head Pivot
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.078, 0.158);
+    torsoPivot.add(headPivot);
+
+    addPart(new THREE.SphereGeometry(0.098, 20, 18), this._matCatCream, headPivot, 0, 0, 0, 1.08, 0.96, 0.98);
+    // Bicolor ginger forehead cap patches leaving an inverted-V white blaze
+    for (const side of [-1, 1]) {
+      addPart(
+        new THREE.SphereGeometry(0.072, 16, 14),
+        this._matCatGinger,
+        headPivot,
+        side * 0.038,
+        0.040,
+        -0.008,
+        0.86,
+        0.72,
+        0.92,
+        -0.18,
+        0,
+        side * -0.26
+      );
+      // Plump muzzle puff
+      addPart(new THREE.SphereGeometry(0.030, 12, 10), this._matCatCream, headPivot, side * 0.022, -0.020, 0.082, 1.05, 0.88, 0.92);
+      // Glossy dark eye + tiny catchlight
+      addPart(new THREE.SphereGeometry(0.016, 12, 10), this._matCatEye, headPivot, side * 0.044, 0.014, 0.080, 0.95, 1.15, 0.65);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 8, 8), this._matCatEyeHighlight);
+      glint.position.set(side * 0.047, 0.020, 0.089);
+      headPivot.add(glint);
+    }
+    // Pink nose
+    addPart(new THREE.SphereGeometry(0.015, 10, 8), this._matCatPink, headPivot, 0, -0.008, 0.098, 1.25, 0.85, 0.72);
+
+    // Pointed ginger ears with inner pink triangles
+    const createEar = (side) => {
+      const ear = new THREE.Group();
+      ear.position.set(side * 0.058, 0.076, -0.006);
+      ear.rotation.set(0.14, side * 0.16, side * -0.24);
+      addPart(new THREE.ConeGeometry(0.036, 0.068, 12), this._matCatGinger, ear, 0, 0.024, 0, 1.0, 1.0, 0.65);
+      addPart(new THREE.ConeGeometry(0.021, 0.046, 10), this._matCatPink, ear, 0, 0.020, 0.009, 1.0, 1.0, 0.45);
+      headPivot.add(ear);
+      return ear;
+    };
+    const earL = createEar(-1);
+    const earR = createEar(1);
+
+    // Upright S-curved ginger tail with cream tip puff
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.042, -0.165);
+    torsoPivot.add(tailPivot);
+
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.048, -0.068),
+      new THREE.Vector3(0, 0.148, -0.106),
+      new THREE.Vector3(0, 0.228, -0.088),
+      new THREE.Vector3(0, 0.255, -0.145),
+    ]);
+    addPart(new THREE.TubeGeometry(tailCurve, 18, 0.024, 10, false), this._matCatGinger, tailPivot);
+    addPart(new THREE.SphereGeometry(0.027, 12, 10), this._matCatCream, tailPivot, 0, 0.255, -0.145);
+
+    // 4 Cream legs + cute rounded white paws resting cleanly at y = 0
+    const legGeo = new THREE.CapsuleGeometry(0.026, 0.082, 6, 12);
+    const pawGeo = new THREE.SphereGeometry(0.028, 12, 10);
+    const createLeg = (x, z) => {
+      const leg = new THREE.Group();
+      leg.position.set(x, 0.135, z);
+      addPart(legGeo, this._matCatCream, leg, 0, -0.065, 0);
+      addPart(pawGeo, this._matCatCream, leg, 0, -0.115, 0.012, 1.05, 0.72, 1.25);
+      rig.add(leg);
+      return leg;
+    };
+    const legFL = createLeg(-0.054, 0.105);
+    const legFR = createLeg(0.054, 0.105);
+    const legBL = createLeg(-0.058, -0.105);
+    const legBR = createLeg(0.058, -0.105);
+
+    this.homeGroup.add(root);
+
+    this._cat = {
+      root,
+      shadowMesh,
+      shadowMat,
+      rig,
+      torsoPivot,
+      headPivot,
+      earL,
+      earR,
+      tailPivot,
+      legs: { fl: legFL, fr: legFR, bl: legBL, br: legBR },
+      nodeId: "L_SOFA_M",
+      state: "walk", // "walk" | "sit" | "loaf"
+      dwellLeft: 0,
+      walkDist: 0,
+      walkTotalLen: 1,
+      walkSamples: [],
+      walkCumLen: [0],
+      targetNodeId: "L_CENTER_S",
+      yaw: 0.72,
+      stridePhase: 0,
+      pose: {
+        bodyY: 0.165,
+        bodyRx: 0,
+        bodyRz: 0,
+        bodyScaleY: 1,
+        headY: 0.078,
+        headZ: 0.158,
+        headRx: 0,
+        headRy: 0,
+        headRz: 0,
+        flRx: 0,
+        frRx: 0,
+        blRx: 0,
+        brRx: 0,
+        flY: 0.135,
+        frY: 0.135,
+        blY: 0.135,
+        brY: 0.135,
+        tailRx: 0,
+        tailRy: 0,
+        tailRz: 0,
+      },
+    };
+
+    const startNode = CAT_WAYPOINTS.L_SOFA_M;
+    root.position.set(startNode.x, getCatGroundY(startNode.x, startNode.z), startNode.z);
+    this._startCatRoute(["L_SOFA_M", "L_GAP", "L_EAST_N", "L_EAST_S", "L_CENTER_S"]);
+  }
+
+  _buildCatSmoothPath(nodeIds) {
+    const raw = nodeIds.map((id) => CAT_WAYPOINTS[id]).filter(Boolean);
+    if (raw.length === 0) return { pts: [{ x: 0, z: 0 }], cumLen: [0], totalLen: 0 };
+    if (raw.length === 1) return { pts: [{ x: raw[0].x, z: raw[0].z }], cumLen: [0], totalLen: 0 };
+
+    const pts = [{ x: raw[0].x, z: raw[0].z }];
+    for (let i = 1; i < raw.length - 1; i++) {
+      const p0 = raw[i - 1];
+      const p1 = raw[i];
+      const p2 = raw[i + 1];
+      const d1 = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+      const d2 = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+      const cornerR = Math.min(0.26, d1 * 0.35, d2 * 0.35);
+      if (cornerR < 0.03 || d1 < 0.05 || d2 < 0.05) {
+        pts.push({ x: p1.x, z: p1.z });
+        continue;
+      }
+      const ax = p1.x - ((p1.x - p0.x) / d1) * cornerR;
+      const az = p1.z - ((p1.z - p0.z) / d1) * cornerR;
+      const bx = p1.x + ((p2.x - p1.x) / d2) * cornerR;
+      const bz = p1.z + ((p2.z - p1.z) / d2) * cornerR;
+      const steps = 8;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const omt = 1 - t;
+        pts.push({
+          x: omt * omt * ax + 2 * omt * t * p1.x + t * t * bx,
+          z: omt * omt * az + 2 * omt * t * p1.z + t * t * bz,
+        });
+      }
+    }
+    const last = raw[raw.length - 1];
+    pts.push({ x: last.x, z: last.z });
+
+    const cumLen = [0];
+    let totalLen = 0;
+    for (let i = 1; i < pts.length; i++) {
+      totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      cumLen.push(totalLen);
+    }
+    return { pts, cumLen, totalLen };
+  }
+
+  _startCatRoute(nodeIds) {
+    if (!this._cat || !Array.isArray(nodeIds) || nodeIds.length < 2) return false;
+    const { pts, cumLen, totalLen } = this._buildCatSmoothPath(nodeIds);
+    if (totalLen < 0.05) return false;
+    this._cat.state = "walk";
+    this._cat.walkDist = 0;
+    this._cat.walkSamples = pts;
+    this._cat.walkCumLen = cumLen;
+    this._cat.walkTotalLen = totalLen;
+    this._cat.targetNodeId = nodeIds[nodeIds.length - 1];
+    const dirX = pts[1].x - pts[0].x;
+    const dirZ = pts[1].z - pts[0].z;
+    if (Math.hypot(dirX, dirZ) > 1e-4) {
+      this._cat.yaw = Math.atan2(dirX, dirZ);
+    }
+    return true;
+  }
+
+  _pickNextCatGoal(currentNodeId) {
+    const cur = CAT_WAYPOINTS[currentNodeId] || CAT_WAYPOINTS.L_SOFA_M;
+    const allIds = Object.keys(CAT_WAYPOINTS);
+    const livingIds = allIds.filter((id) => CAT_WAYPOINTS[id].zone === "living" && id !== currentNodeId);
+    const otherIds = allIds.filter((id) => CAT_WAYPOINTS[id].zone !== "living" && id !== currentNodeId);
+
+    // Strongly favor Living Room (~74% stay in living room, ~80% return when exploring elsewhere)
+    const stayOrReturnLiving = cur.zone === "living" ? Math.random() < 0.74 : Math.random() < 0.80;
+    const pool = stayOrReturnLiving ? livingIds : otherIds;
+    if (pool.length === 0) return currentNodeId;
+
+    // Prefer multi-hop strolls or cozy spots in living room so movement feels purposeful
+    const weighted = [];
+    for (const id of pool) {
+      const wp = CAT_WAYPOINTS[id];
+      const hops = findCatShortestPath(currentNodeId, id).length - 1;
+      const weight = (wp.cozy ? 2 : 1) * (hops >= 2 ? 2 : 1);
+      for (let w = 0; w < weight; w++) weighted.push(id);
+    }
+    return weighted[Math.floor(Math.random() * weighted.length)] || pool[0];
+  }
+
+  _startCatTrip(fromId, toId) {
+    const path = findCatShortestPath(fromId, toId);
+    if (path.length >= 2) {
+      return this._startCatRoute(path);
+    }
+    return false;
+  }
+
+  _updateCat(dt, elapsed) {
+    const cat = this._cat;
+    if (!cat) return;
+
+    const wrapAngle = (a) => {
+      let d = a;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    };
+    const smoothstep = (e0, e1, v) => {
+      const t = Math.max(0, Math.min(1, (v - e0) / Math.max(1e-5, e1 - e0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    let targetYaw = cat.yaw;
+    let bodyRoll = 0;
+    let walkingSpeed = 0;
+
+    if (cat.state === "walk") {
+      const total = cat.walkTotalLen;
+      const startEase = smoothstep(0, Math.min(0.22, total * 0.45), cat.walkDist);
+      const endEase = smoothstep(0, Math.min(0.26, total * 0.45), total - cat.walkDist);
+      const speedFactor = 0.28 + 0.72 * Math.min(startEase, endEase);
+      walkingSpeed = 0.48 * speedFactor;
+      cat.walkDist = Math.min(total, cat.walkDist + walkingSpeed * dt);
+      cat.stridePhase += dt * (4.8 + 4.4 * speedFactor);
+
+      // Binary search current segment along corner-filleted polyline
+      const cum = cat.walkCumLen;
+      const pts = cat.walkSamples;
+      let lo = 0;
+      let hi = cum.length - 2;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (cum[mid] <= cat.walkDist) lo = mid;
+        else hi = mid - 1;
+      }
+      const segLen = Math.max(1e-5, cum[lo + 1] - cum[lo]);
+      const frac = Math.max(0, Math.min(1, (cat.walkDist - cum[lo]) / segLen));
+      const pA = pts[lo];
+      const pB = pts[lo + 1];
+      const px = pA.x + (pB.x - pA.x) * frac;
+      const pz = pA.z + (pB.z - pA.z) * frac;
+      cat.root.position.set(px, getCatGroundY(px, pz), pz);
+
+      const aheadDist = Math.min(total, cat.walkDist + 0.14);
+      let alo = lo;
+      while (alo < cum.length - 2 && cum[alo + 1] < aheadDist) alo++;
+      const aSeg = Math.max(1e-5, cum[alo + 1] - cum[alo]);
+      const aFrac = Math.max(0, Math.min(1, (aheadDist - cum[alo]) / aSeg));
+      const ax = pts[alo].x + (pts[alo + 1].x - pts[alo].x) * aFrac;
+      const az = pts[alo].z + (pts[alo + 1].z - pts[alo].z) * aFrac;
+      const dx = ax - px;
+      const dz = az - pz;
+      if (Math.hypot(dx, dz) > 0.005) {
+        targetYaw = Math.atan2(dx, dz);
+      } else if (Math.hypot(pB.x - pA.x, pB.z - pA.z) > 1e-4) {
+        targetYaw = Math.atan2(pB.x - pA.x, pB.z - pA.z);
+      }
+
+      const yawDiff = wrapAngle(targetYaw - cat.yaw);
+      cat.yaw = wrapAngle(cat.yaw + yawDiff * (1 - Math.exp(-8.5 * dt)));
+      bodyRoll = Math.max(-0.10, Math.min(0.10, yawDiff * 0.25));
+
+      if (cat.walkDist >= total - 0.002) {
+        cat.nodeId = cat.targetNodeId;
+        const wp = CAT_WAYPOINTS[cat.nodeId];
+        if (wp && wp.zone === "living" && wp.cozy && Math.random() < 0.56) {
+          cat.state = "loaf";
+          cat.dwellLeft = 3.5 + Math.random() * 3.3;
+        } else {
+          cat.state = "sit";
+          cat.dwellLeft = (wp?.zone === "living" ? 2.2 : 1.4) + Math.random() * 2.4;
+        }
+      }
+    } else {
+      cat.dwellLeft -= dt;
+      if (cat.dwellLeft <= 0) {
+        const nextId = this._pickNextCatGoal(cat.nodeId);
+        if (!this._startCatTrip(cat.nodeId, nextId)) {
+          cat.dwellLeft = 1.5;
+        }
+      }
+    }
+
+    cat.rig.rotation.y = cat.yaw;
+
+    // Solve target pose for walk / sit / loaf & damp smoothly
+    const dst = {};
+    if (cat.state === "walk") {
+      const sA = Math.sin(cat.stridePhase);
+      const sB = Math.sin(cat.stridePhase + Math.PI);
+      const swing = 0.42;
+      const bob = Math.abs(Math.sin(cat.stridePhase)) * 0.011;
+      const yawLead = wrapAngle(targetYaw - cat.yaw);
+      dst.bodyY = 0.165 + bob;
+      dst.bodyRx = 0.02 * Math.cos(cat.stridePhase);
+      dst.bodyRz = bodyRoll;
+      dst.bodyScaleY = 1.0;
+      dst.headY = 0.078;
+      dst.headZ = 0.158;
+      dst.headRx = -0.05 + 0.03 * Math.sin(elapsed * 2.5);
+      dst.headRy = Math.max(-0.45, Math.min(0.45, yawLead * 0.75 + 0.08 * Math.sin(elapsed * 1.4)));
+      dst.headRz = bodyRoll * -0.5;
+      dst.flRx = sA * swing;
+      dst.brRx = sA * swing;
+      dst.frRx = sB * swing;
+      dst.blRx = sB * swing;
+      dst.flY = 0.135 + Math.max(0, -sA) * 0.016;
+      dst.brY = 0.135 + Math.max(0, -sA) * 0.016;
+      dst.frY = 0.135 + Math.max(0, -sB) * 0.016;
+      dst.blY = 0.135 + Math.max(0, -sB) * 0.016;
+      dst.tailRx = 0.04 * Math.sin(elapsed * 3.2);
+      dst.tailRy = 0.28 * Math.sin(elapsed * 2.6);
+      dst.tailRz = 0.18 * Math.cos(elapsed * 2.6);
+    } else if (cat.state === "sit") {
+      dst.bodyY = 0.148;
+      dst.bodyRx = -0.42;
+      dst.bodyRz = 0;
+      dst.bodyScaleY = 1.0 + 0.025 * Math.sin(elapsed * 2.4);
+      dst.headY = 0.082;
+      dst.headZ = 0.156;
+      dst.headRx = 0.38 + 0.05 * Math.sin(elapsed * 1.3);
+      dst.headRy = 0.42 * Math.sin(elapsed * 0.95);
+      dst.headRz = 0.08 * Math.sin(elapsed * 0.65);
+      dst.flRx = 0.06;
+      dst.frRx = 0.06;
+      dst.blRx = -1.12;
+      dst.brRx = -1.12;
+      dst.flY = 0.135;
+      dst.frY = 0.135;
+      dst.blY = 0.062;
+      dst.brY = 0.062;
+      dst.tailRx = -0.45;
+      dst.tailRy = 0.34 * Math.sin(elapsed * 1.9);
+      dst.tailRz = 0.22 * Math.cos(elapsed * 1.9);
+    } else {
+      // loaf / nap
+      const breath = 0.045 * Math.sin(elapsed * 1.9);
+      dst.bodyY = 0.095 + breath * 0.04;
+      dst.bodyRx = 0.04;
+      dst.bodyRz = 0;
+      dst.bodyScaleY = 1.0 + breath;
+      dst.headY = 0.068;
+      dst.headZ = 0.152;
+      dst.headRx = 0.12 + 0.04 * Math.sin(elapsed * 0.8);
+      dst.headRy = 0.24 * Math.sin(elapsed * 0.55);
+      dst.headRz = 0.12 * Math.sin(elapsed * 0.42);
+      dst.flRx = 1.38;
+      dst.frRx = 1.38;
+      dst.blRx = -1.38;
+      dst.brRx = -1.38;
+      dst.flY = 0.092;
+      dst.frY = 0.092;
+      dst.blY = 0.092;
+      dst.brY = 0.092;
+      dst.tailRx = -0.68;
+      dst.tailRy = 0.26 * Math.sin(elapsed * 1.1);
+      dst.tailRz = 0.16 * Math.cos(elapsed * 1.1);
+    }
+
+    const damp = 1 - Math.exp(-8.5 * dt);
+    const p = cat.pose;
+    for (const k of Object.keys(dst)) {
+      p[k] += (dst[k] - p[k]) * damp;
+    }
+
+    cat.torsoPivot.position.y = p.bodyY;
+    cat.torsoPivot.rotation.set(p.bodyRx, 0, p.bodyRz);
+    cat.torsoPivot.scale.set(1, p.bodyScaleY, 1);
+
+    cat.headPivot.position.y = p.headY;
+    cat.headPivot.position.z = p.headZ;
+    cat.headPivot.rotation.set(p.headRx, p.headRy, p.headRz);
+
+    cat.legs.fl.rotation.x = p.flRx;
+    cat.legs.fr.rotation.x = p.frRx;
+    cat.legs.bl.rotation.x = p.blRx;
+    cat.legs.br.rotation.x = p.brRx;
+    cat.legs.fl.position.y = p.flY;
+    cat.legs.fr.position.y = p.frY;
+    cat.legs.bl.position.y = p.blY;
+    cat.legs.br.position.y = p.brY;
+
+    cat.tailPivot.rotation.set(p.tailRx, p.tailRy, p.tailRz);
+
+    // Subtle playful ear flicks during idle observation
+    const twitch = Math.pow(Math.max(0, Math.sin(elapsed * 3.7)), 14) * 0.18;
+    cat.earL.rotation.z = 0.24 + twitch;
+    cat.earR.rotation.z = -0.24 - twitch * 0.4;
+  }
+
   _initWeatherParticles() {
     // Subtle twinkling sky stars (for Starry Night mood)
     const starCount = 110;
@@ -2140,6 +2787,13 @@ export class IHome3DScene {
       this._matCurtain.color.setHex(preset.wallColor);
       this._matCurtain.emissive.setHex(preset.edgeColor);
       this._matCurtain.emissiveIntensity = id === "night" ? 0.10 : 0.18;
+    }
+    const catEmissive = id === "night" ? 0.22 : id === "sunset" ? 0.16 : 0.10;
+    if (this._matCatCream) this._matCatCream.emissiveIntensity = catEmissive;
+    if (this._matCatGinger) this._matCatGinger.emissiveIntensity = catEmissive;
+    if (this._cat?.shadowMat) {
+      this._cat.shadowMat.color.setHex(preset.shadowColor);
+      this._cat.shadowMat.opacity = Math.min(0.36, preset.shadowOpacity * 0.9);
     }
 
     this.hemiLight.color.setHex(preset.hemiSky);
@@ -2520,6 +3174,7 @@ export class IHome3DScene {
       const elapsed = this._clock.elapsedTime;
 
       this._updateCamera(dt);
+      this._updateCat(Math.min(dt, 0.1), elapsed);
 
       // Animate floor heating warm breathing pulse & 6-loop CAD radiant pipe thermal glow!
       const isHeatLayer = this._layer === "heating";
