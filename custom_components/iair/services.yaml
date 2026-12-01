@@ -1,0 +1,179 @@
+set_room_power:
+  name: 开关指定房间净化器
+  description: 打开或关闭指定房间的空气净化器（自动兼容 fan 与 switch+select 架构），并暂停该房间的自动托管。
+  fields:
+    room_id:
+      name: 房间 ID
+      required: true
+      selector:
+        text:
+    "on":
+      name: 开关状态
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+set_room_mode:
+  name: 切换指定房间净化器模式
+  description: 切换指定房间空气净化器模式（如 自动 / 睡眠 / 最爱 / 手动），若当前关机将自动开机。
+  fields:
+    room_id:
+      name: 房间 ID
+      required: true
+      selector:
+        text:
+    preset_mode:
+      name: 目标模式
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+set_all_power:
+  name: 全屋净化器一键开关
+  description: 一键开启或关闭全部已配置的空气净化器。
+  fields:
+    "on":
+      name: 开关状态
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+set_automation_config:
+  name: 更新全屋智能托管开关
+  description: 开启或关闭 iAir 空气质量与时段自动控制总开关。
+  fields:
+    enabled:
+      name: 启用智能托管
+      required: false
+      selector:
+        boolean:
+    override_hold_minutes:
+      name: 手动操作暂停时长（分钟）
+      required: false
+      selector:
+        number:
+          min: 15
+          max: 720
+          unit_of_measurement: min
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+set_room_rule:
+  name: 更新房间空气与时段规则
+  description: 设置单个房间的 PM2.5/甲醛启停阈值、防抖时长、达标动作以及 24 小时分时段策略。
+  fields:
+    room_id:
+      name: 房间 ID
+      required: true
+      selector:
+        text:
+    enabled:
+      name: 启用该房间自动控制
+      required: false
+      selector:
+        boolean:
+    pm25_on:
+      name: PM2.5 自动开启阈值 (µg/m³)
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 300
+    pm25_off:
+      name: PM2.5 达标关闭回差阈值 (µg/m³)
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 250
+    hcho_on:
+      name: 甲醛自动开启阈值 (mg/m³)
+      required: false
+      selector:
+        number:
+          min: 0.03
+          max: 0.5
+          step: 0.01
+    hcho_off:
+      name: 甲醛达标回差阈值 (mg/m³)
+      required: false
+      selector:
+        number:
+          min: 0.01
+          max: 0.4
+          step: 0.01
+    on_delay_minutes:
+      name: 超标持续判定时长（分钟）
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 60
+    off_delay_minutes:
+      name: 达标持续防抖时长（分钟）
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 120
+    clean_action:
+      name: 达标后动作
+      required: false
+      selector:
+        select:
+          options:
+            - "off"
+            - "sleep"
+    slots:
+      name: 分时段策略列表
+      required: false
+      selector:
+        object:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+clear_room_override:
+  name: 恢复指定房间自动托管
+  description: 清除该房间的手动覆盖暂停状态，立即恢复按空气质量与时段自动控制。
+  fields:
+    room_id:
+      name: 房间 ID
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+evaluate_now:
+  name: 立即评估并执行一次净化策略
+  description: 立即按当前实时空气质量与本地时段评估所有房间并执行所需动作。
+  fields:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:

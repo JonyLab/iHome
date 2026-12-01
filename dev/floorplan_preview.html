@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iHome 3D 全屋数字孪生 + 5 Tab 底部栏预览</title>
+    <style>
+      :root {
+        --bg: #f3f4f6;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --secondary-background-color: #f4f5f7;
+        --primary-text-color: #111318;
+        --secondary-text-color: #6b7280;
+      }
+      body.dark {
+        --bg: #111318;
+        --ha-card-background: #1c1f26;
+        --card-background-color: #1c1f26;
+        --secondary-background-color: #252933;
+        --primary-text-color: #f3f4f6;
+        --secondary-text-color: #9ca3af;
+      }
+      body {
+        margin: 0;
+        padding: 14px 12px 24px;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+        background: var(--bg);
+        color: var(--primary-text-color);
+      }
+      .container {
+        max-width: 402px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .btn {
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        background: var(--ha-card-background);
+        color: var(--primary-text-color);
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .dock-pin {
+        width: 100%;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="toolbar">
+        <strong>iHome 3D 全屋数字孪生预览</strong>
+        <button class="btn" id="toggleTheme">切换深色/浅色</button>
+      </div>
+      <ihome-floorplan-card id="fpCard"></ihome-floorplan-card>
+      <div class="dock-pin">
+        <ihome-navbar id="navBar"></ihome-navbar>
+      </div>
+    </div>
+
+    <script src="../custom_components/ihome/frontend/ihome-cards.js"></script>
+    <script>
+      const thermRooms = [
+        { entity_id: "climate.living_fh", room_name: "客厅", is_on: true, is_heating: true, current_temperature: 21.5, target_temperature: 23.0 },
+        { entity_id: "climate.master_fh", room_name: "主卧", is_on: true, is_heating: false, current_temperature: 21.8, target_temperature: 21.0 },
+        { entity_id: "climate.kids_fh", room_name: "儿童房", is_on: true, is_heating: true, current_temperature: 20.5, target_temperature: 22.0 },
+        { entity_id: "climate.study_fh", room_name: "书房", is_on: false, is_heating: false, current_temperature: 23.2, target_temperature: 18.0 },
+      ];
+      const airRooms = [
+        { room_id: "zhu_wo", room_name: "主卧", has_purifier: true, is_on: true, preset_mode: "睡眠", preset_modes: ["自动", "睡眠", "最爱"], pm25: 49, co2: 1050, needs_ventilation: true, filter_life: 26, temperature: 21.8 },
+        { room_id: "er_tong_fang", room_name: "儿童房", has_purifier: true, is_on: false, preset_mode: "睡眠", preset_modes: ["自动", "睡眠", "最爱", "手动"], pm25: 25, hcho: 0.038, needs_ventilation: false, filter_life: 93, temperature: 20.5 },
+        { room_id: "shu_fang", room_name: "书房", has_purifier: true, is_on: true, preset_mode: "自动", preset_modes: ["自动", "睡眠", "最爱"], pm25: 5, needs_ventilation: false, filter_life: 34, temperature: 23.2 },
+      ];
+      const lights = [
+        { entity_id: "light.yeelink_cn_10000001_color2_s_2_light", name: "落地灯", area: "客厅", available: true, is_on: true, brightness_pct: 78, supports_brightness: true, supports_color_temp: true, supports_rgb: true, color_mode: "rgb", rgb_color: [255, 148, 66] },
+        { entity_id: "light.lemesh_cn_10000002_wy0d02_s_2_light", name: "磁吸轨道灯", area: "客厅", available: true, is_on: true, brightness_pct: 70, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3200, color_mode: "color_temp" },
+        { entity_id: "light.lemesh_cn_10000003_wy0c15_s_2_light", name: "射灯", area: "客厅", available: true, is_on: false, brightness_pct: 0, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3500 },
+        { entity_id: "light.yeelink_cn_10000004_lamp4_s_2_light", name: "台灯", area: "儿童房", available: true, is_on: true, brightness_pct: 85, supports_brightness: true, supports_color_temp: true, color_temp_kelvin: 3800, color_mode: "color_temp" },
+      ];
+
+      const fpCard = document.getElementById("fpCard");
+      const navBar = document.getElementById("navBar");
+      fpCard.setConfig({
+        title: "我的家",
+        view_mode: "3d",
+        engine_url: "/custom_components/ihome/frontend/ihome-3d.js",
+        day_image: "../custom_components/ihome/frontend/floorplan-day.jpg",
+        night_image: "../custom_components/ihome/frontend/floorplan-night.jpg",
+      });
+      navBar.setConfig({});
+
+      function buildHass() {
+        const onLights = lights.filter((l) => l.is_on).length;
+        return {
+          themes: { darkMode: document.body.classList.contains("dark") },
+          states: {
+            "weather.forecast_wo_de_jia": { state: "cloudy", attributes: { temperature: 15.0 } },
+            "person.alex": { state: "home", attributes: { friendly_name: "Alex" } },
+            "person.mia": { state: "home", attributes: { friendly_name: "Mia" } },
+            "person.leo": { state: "not_home", attributes: { friendly_name: "Leo" } },
+            "sensor.itherm_overview": {
+              attributes: {
+                entry_id: "itherm_e",
+                average_current_temperature: 21.8,
+                heating_rooms: thermRooms.filter((r) => r.is_heating).length,
+                active_rooms: thermRooms.filter((r) => r.is_on).length,
+                rooms: thermRooms,
+              },
+            },
+            "sensor.iair_overview": {
+              attributes: {
+                entry_id: "iair_e",
+                max_pm25: 49,
+                running_purifiers: airRooms.filter((r) => r.is_on).length,
+                any_alert: true,
+                rooms: airRooms,
+              },
+            },
+            "sensor.ihome_lights_overview": {
+              state: String(onLights),
+              attributes: {
+                entry_id: "ihome_e",
+                title: "全屋灯光",
+                on_lights: onLights,
+                lights,
+                on_acs: 1,
+                acs: [
+                  {
+                    entity_id: "climate.living_ac",
+                    name: "客厅空调",
+                    area: "客厅",
+                    available: true,
+                    is_on: true,
+                    hvac_mode: "cool",
+                    hvac_action: "cooling",
+                    current_temperature: 25.0,
+                    target_temperature: 23.0,
+                    hvac_modes: ["off", "cool", "heat", "dry", "fan_only"],
+                  },
+                ],
+              },
+            },
+          },
+          callService(domain, service, data) {
+            if (domain === "light") {
+              const l = lights.find((x) => x.entity_id === data.entity_id);
+              if (l) {
+                l.is_on = service === "turn_on";
+                l.brightness_pct = l.is_on ? 80 : 0;
+              }
+            } else if (domain === "itherm") {
+              const r = thermRooms.find((x) => x.entity_id === data.entity_id);
+              if (r && service === "set_room_power") {
+                r.is_on = Boolean(data.on);
+                r.is_heating = r.is_on && r.target_temperature > r.current_temperature;
+              } else if (r && service === "set_room_temperature") {
+                r.target_temperature = Number(data.temperature);
+                r.is_on = true;
+                r.is_heating = r.target_temperature > r.current_temperature;
+              }
+            } else if (domain === "iair") {
+              const r = airRooms.find((x) => x.room_id === data.room_id);
+              if (r && service === "set_room_power") r.is_on = Boolean(data.on);
+              else if (r && service === "set_room_mode") {
+                r.is_on = true;
+                r.preset_mode = data.preset_mode;
+              }
+            }
+            const h = buildHass();
+            fpCard.hass = h;
+            navBar.hass = h;
+          },
+        };
+      }
+
+      const h = buildHass();
+      fpCard.hass = h;
+      navBar.hass = h;
+      document.getElementById("toggleTheme").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        const next = buildHass();
+        fpCard.hass = next;
+        navBar.hass = next;
+      });
+    </script>
+  </body>
+</html>

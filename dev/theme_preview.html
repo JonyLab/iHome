@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iTherm Bento 全站皮肤效果预览</title>
+    <style>
+      /* Exact CSS tokens from themes/itherm_bento.yaml */
+      :root {
+        --primary-background-color: #f1f3f6;
+        --secondary-background-color: #f4f6f9;
+        --card-background-color: #ffffff;
+        --ha-card-background: #ffffff;
+        --ha-card-border-radius: 26px;
+        --ha-card-border-width: 0px;
+        --app-header-background-color: #f1f3f6;
+        --app-header-text-color: #111318;
+        --sidebar-background-color: #ffffff;
+        --sidebar-text-color: #111318;
+        --sidebar-icon-color: #6b7280;
+        --sidebar-selected-background-color: rgba(91, 141, 239, 0.12);
+        --sidebar-selected-text-color: #3b82f6;
+        --primary-color: #3b82f6;
+        --accent-color: #f97316;
+        --primary-text-color: #111318;
+        --secondary-text-color: #6b7280;
+        --divider-color: rgba(17, 19, 24, 0.06);
+        --switch-track-on: #111318;
+        --switch-track-off: #d1d5db;
+      }
+
+      body.dark {
+        --primary-background-color: #0f1117;
+        --secondary-background-color: #222632;
+        --card-background-color: #181b23;
+        --ha-card-background: #181b23;
+        --app-header-background-color: #0f1117;
+        --app-header-text-color: #f3f4f6;
+        --sidebar-background-color: #14171f;
+        --sidebar-text-color: #e5e7eb;
+        --sidebar-icon-color: #9ca3af;
+        --sidebar-selected-background-color: rgba(96, 165, 250, 0.15);
+        --sidebar-selected-text-color: #60a5fa;
+        --primary-color: #60a5fa;
+        --accent-color: #fb923c;
+        --primary-text-color: #f3f4f6;
+        --secondary-text-color: #9ca3af;
+        --divider-color: rgba(255, 255, 255, 0.07);
+        --switch-track-on: #3b82f6;
+        --switch-track-off: #374151;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--primary-background-color);
+        color: var(--primary-text-color);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      }
+
+      .ha-shell {
+        display: grid;
+        grid-template-columns: 204px 1fr;
+        min-height: 100vh;
+      }
+
+      .ha-sidebar {
+        background: var(--sidebar-background-color);
+        padding: 18px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px 16px;
+        font-size: 16px;
+        font-weight: 750;
+      }
+
+      .brand-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #3b82f6, #f97316);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sidebar-text-color);
+        opacity: 0.78;
+      }
+
+      .nav-item.active {
+        background: var(--sidebar-selected-background-color);
+        color: var(--sidebar-selected-text-color);
+        opacity: 1;
+      }
+
+      .ha-main {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 22px 28px;
+        gap: 16px;
+      }
+
+      .ha-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 4px 2px;
+      }
+
+      .ha-tabs {
+        display: flex;
+        gap: 8px;
+      }
+
+      .ha-tab {
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--secondary-text-color);
+      }
+
+      .ha-tab.active {
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+      }
+
+      .ha-grid {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      .right-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .bento-card {
+        background: var(--card-background-color);
+        border-radius: 26px;
+        padding: 18px;
+      }
+
+      .card-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .card-hd-title {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .card-hd-sub {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+      }
+
+      /* Native HA Tile Cards styled by iTherm Bento */
+      .tile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .ha-tile {
+        background: var(--secondary-background-color);
+        border-radius: 20px;
+        padding: 13px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .tile-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .tile-icon.gold { background: rgba(245, 179, 66, 0.2); color: #e59c1a; }
+      .tile-icon.blue { background: rgba(59, 130, 246, 0.16); color: #3b82f6; }
+      .tile-icon.green { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+      .tile-icon.gray { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+
+      .tile-name { font-size: 13px; font-weight: 650; }
+      .tile-state { font-size: 11px; color: var(--secondary-text-color); margin-top: 2px; }
+
+      /* Entities list */
+      .ent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .ent-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: var(--secondary-background-color);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .ent-meta {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        font-weight: 500;
+      }
+
+      .mini-switch {
+        width: 36px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--switch-track-off);
+        position: relative;
+      }
+
+      .mini-switch.on { background: var(--switch-track-on); }
+      .mini-switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .mini-switch.on::after { left: 17px; }
+
+      /* Weather Card */
+      .weather-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-radius: 20px;
+        background: linear-gradient(125deg, rgba(59, 130, 246, 0.14), rgba(96, 165, 250, 0.06));
+      }
+
+      .weather-temp {
+        font-size: 34px;
+        font-weight: 750;
+        letter-spacing: -0.03em;
+      }
+
+      .weather-desc {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .weather-sub {
+        font-size: 11px;
+        color: var(--secondary-text-color);
+        margin-top: 3px;
+      }
+
+      .energy-bars {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        align-items: end;
+        gap: 8px;
+        height: 92px;
+        padding-top: 8px;
+      }
+
+      .ebar-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        height: 100%;
+        justify-content: flex-end;
+      }
+
+      .ebar {
+        width: 100%;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #60a5fa, #3b82f6);
+      }
+
+      .ebar.warm {
+        background: linear-gradient(180deg, #fb923c, #f97316);
+      }
+
+      .ebar-lbl {
+        font-size: 10px;
+        color: var(--secondary-text-color);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ha-shell">
+      <aside class="ha-sidebar">
+        <div class="brand">
+          <span class="brand-dot">iT</span>
+          <span>Home Assistant</span>
+        </div>
+        <div class="nav-item active">● 首页概览</div>
+        <div class="nav-item">○ 全屋地暖</div>
+        <div class="nav-item">○ 能源统计</div>
+        <div class="nav-item">○ 历史记录</div>
+        <div class="nav-item">○ 媒体中心</div>
+        <div class="nav-item">○ 设置</div>
+      </aside>
+
+      <main class="ha-main">
+        <header class="ha-topbar">
+          <div class="ha-tabs">
+            <span class="ha-tab active">全屋概览</span>
+            <span class="ha-tab">客厅</span>
+            <span class="ha-tab">卧室</span>
+            <span class="ha-tab">环境与能耗</span>
+          </div>
+          <span class="card-hd-sub">iTherm Bento 主题</span>
+        </header>
+
+        <section class="ha-grid">
+          <itherm-card id="card"></itherm-card>
+
+          <div class="right-col">
+            <div class="bento-card">
+              <div class="card-hd">
+                <div>
+                  <div class="card-hd-title">室外天气</div>
+                  <div class="card-hd-sub">多云 · 体感偏冷，建议开启地暖</div>
+                </div>
+              </div>
+              <div class="weather-box">
+                <div>
+                  <div class="weather-desc">多云转晴</div>
+                  <div class="weather-sub">湿度 54% · 东北风 2 级</div>
+                </div>
+                <div class="weather-temp">7°</div>
+              </div>
+            </div>
+
+            <div class="bento-card">
+              <div class="card-hd">
+                <div class="card-hd-title">常用快捷控制</div>
+                <div class="card-hd-sub">Tile 卡片</div>
+              </div>
+              <div class="tile-grid">
+                <div class="ha-tile">
+                  <span class="tile-icon gold">☀</span>
+                  <div>
+                    <div class="tile-name">客厅主灯</div>
+                    <div class="tile-state">已开启 · 80%</div>
+                  </div>
+                </div>
+                <div class="ha-tile">
+                  <span class="tile-icon blue">❄</span>
+                  <div>
+                    <div class="tile-name">新风系统</div>
+                    <div class="tile-state">低速运行</div>
+                  </div>
+                </div>
+                <div class="ha-tile">
+                  <span class="tile-icon green">✓</span>
+                  <div>
+                    <div class="tile-name">全屋安防</div>
+                    <div class="tile-state">在家模式</div>
+                  </div>
+                </div>
+                <div class="ha-tile">
+                  <span class="tile-icon gray">☾</span>
+                  <div>
+                    <div class="tile-name">卧室窗帘</div>
+                    <div class="tile-state">已关闭</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card">
+              <div class="card-hd">
+                <div class="card-hd-title">智能设备开关</div>
+                <div class="card-hd-sub">Entities 卡片</div>
+              </div>
+              <div class="ent-list">
+                <div class="ent-row">
+                  <span>客厅加湿器 <span class="ent-meta">· 46%</span></span>
+                  <span class="mini-switch on"></span>
+                </div>
+                <div class="ent-row">
+                  <span>主卧空气净化器 <span class="ent-meta">· PM2.5 8</span></span>
+                  <span class="mini-switch on"></span>
+                </div>
+                <div class="ent-row">
+                  <span>玄关氛围灯 <span class="ent-meta">· 已关闭</span></span>
+                  <span class="mini-switch"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card">
+              <div class="card-hd">
+                <div class="card-hd-title">本周能耗趋势</div>
+                <div class="card-hd-sub">今日 14.2 kWh</div>
+              </div>
+              <div class="energy-bars">
+                <div class="ebar-col"><div class="ebar" style="height:45%"></div><span class="ebar-lbl">一</span></div>
+                <div class="ebar-col"><div class="ebar" style="height:58%"></div><span class="ebar-lbl">二</span></div>
+                <div class="ebar-col"><div class="ebar" style="height:52%"></div><span class="ebar-lbl">三</span></div>
+                <div class="ebar-col"><div class="ebar warm" style="height:82%"></div><span class="ebar-lbl">四</span></div>
+                <div class="ebar-col"><div class="ebar warm" style="height:76%"></div><span class="ebar-lbl">五</span></div>
+                <div class="ebar-col"><div class="ebar" style="height:64%"></div><span class="ebar-lbl">六</span></div>
+                <div class="ebar-col"><div class="ebar warm" style="height:88%"></div><span class="ebar-lbl">日</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="../custom_components/itherm/frontend/itherm-card.js"></script>
+    <script>
+      const roomsData = [
+        {
+          entity_id: "climate.miot_living_room_floor_heating",
+          room_name: "客厅",
+          available: true,
+          status: "heating",
+          hvac_mode: "heat",
+          hvac_action: "heating",
+          is_on: true,
+          is_heating: true,
+          current_temperature: 21.5,
+          target_temperature: 24.0,
+          delta_temperature: 2.5,
+          humidity: 46,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_master_bedroom_floor_heating",
+          room_name: "主卧",
+          available: true,
+          status: "idle",
+          hvac_mode: "heat",
+          hvac_action: "idle",
+          is_on: true,
+          is_heating: false,
+          current_temperature: 23.0,
+          target_temperature: 23.0,
+          delta_temperature: 0.0,
+          humidity: 51,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_kids_room_floor_heating",
+          room_name: "儿童房",
+          available: true,
+          status: "heating",
+          hvac_mode: "heat",
+          hvac_action: "heating",
+          is_on: true,
+          is_heating: true,
+          current_temperature: 20.5,
+          target_temperature: 22.5,
+          delta_temperature: 2.0,
+          humidity: 49,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_study_floor_heating",
+          room_name: "书房",
+          available: true,
+          status: "off",
+          hvac_mode: "off",
+          hvac_action: "off",
+          is_on: false,
+          is_heating: false,
+          current_temperature: 18.5,
+          target_temperature: 20.0,
+          delta_temperature: 1.5,
+          humidity: 44,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+      ];
+
+      function generateMockHistory(startIso, endIso, entityIds) {
+        const startMs = Date.parse(startIso);
+        const endMs = Date.parse(endIso);
+        const steps = 40;
+        const profiles = {
+          "climate.miot_living_room_floor_heating": { base: 19.6, end: 21.5, target: 24.0, amp: 0.8, phase: 0.4 },
+          "climate.miot_master_bedroom_floor_heating": { base: 22.6, end: 23.0, target: 23.0, amp: 0.4, phase: 1.6 },
+          "climate.miot_kids_room_floor_heating": { base: 19.8, end: 20.5, target: 22.5, amp: 0.6, phase: 2.4 },
+          "climate.miot_study_floor_heating": { base: 20.2, end: 18.5, target: 20.0, amp: 0.35, phase: 3.5 },
+        };
+        const out = {};
+        for (const eid of entityIds) {
+          const p = profiles[eid];
+          if (!p) continue;
+          out[eid] = [];
+          for (let i = 0; i <= steps; i++) {
+            const ratio = i / steps;
+            const tsSec = (startMs + (endMs - startMs) * ratio) / 1000;
+            const val = p.base + (p.end - p.base) * ratio + Math.sin(ratio * Math.PI * 2 + p.phase) * p.amp * (1 - ratio * 0.6);
+            out[eid].push({
+              s: "heat",
+              a: { current_temperature: i === steps ? p.end : Math.round(val * 10) / 10, temperature: p.target },
+              lu: tsSec,
+            });
+          }
+        }
+        return out;
+      }
+
+      const card = document.getElementById("card");
+      card.setConfig({ entity: "sensor.itherm_overview", columns: 2, layout: "grid" });
+      card.hass = {
+        states: {
+          "sensor.itherm_overview": {
+            entity_id: "sensor.itherm_overview",
+            state: "3",
+            attributes: {
+              itherm_overview: true,
+              title: "全屋地暖",
+              rooms: roomsData,
+            },
+          },
+        },
+        async callWS(msg) {
+          if (msg.type === "history/history_during_period") {
+            return generateMockHistory(msg.start_time, msg.end_time, msg.entity_ids || []);
+          }
+          return {};
+        },
+        async callService() {},
+      };
+    </script>
+  </body>
+</html>

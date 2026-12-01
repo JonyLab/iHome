@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iTherm 地暖卡片本地预览</title>
+    <style>
+      :root {
+        --bg: #f3f4f6;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --secondary-background-color: #f6f7f9;
+        --primary-text-color: #111827;
+        --secondary-text-color: #6b7280;
+        --divider-color: rgba(17, 24, 39, 0.1);
+        --ha-card-border-radius: 18px;
+      }
+
+      body.dark {
+        --bg: #111318;
+        --ha-card-background: #1c1f26;
+        --card-background-color: #1c1f26;
+        --secondary-background-color: #252933;
+        --primary-text-color: #f3f4f6;
+        --secondary-text-color: #9ca3af;
+        --divider-color: rgba(255, 255, 255, 0.1);
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 18px 48px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+        background: var(--bg);
+        color: var(--primary-text-color);
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .toolbar-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        border: 1px solid var(--divider-color);
+        background: var(--ha-card-background);
+        color: var(--primary-text-color);
+        padding: 7px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .log {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--ha-card-background);
+        border: 1px solid var(--divider-color);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        max-height: 150px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="toolbar">
+        <strong>iTherm 卡片交互预览（模拟 Xiaomi Miot 数据）</strong>
+        <div class="toolbar-group">
+          <button class="btn" id="toggleTheme">切换深色/浅色</button>
+          <button class="btn" id="toggleLayout">切换网格/列表</button>
+          <button class="btn" id="toggleGlobal">显示/隐藏全开全关</button>
+        </div>
+      </div>
+
+      <itherm-card id="card"></itherm-card>
+
+      <div class="log" id="log">服务调用日志：点击任意房间开关或 +/- 调温查看实际下发指令...</div>
+    </div>
+
+    <script src="../custom_components/itherm/frontend/itherm-card.js"></script>
+    <script>
+      const roomsData = [
+        {
+          entity_id: "climate.miot_living_room_floor_heating",
+          room_name: "客厅",
+          available: true,
+          status: "heating",
+          hvac_mode: "heat",
+          hvac_action: "heating",
+          is_on: true,
+          is_heating: true,
+          current_temperature: 21.5,
+          target_temperature: 24.0,
+          delta_temperature: 2.5,
+          humidity: 46,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_master_bedroom_floor_heating",
+          room_name: "主卧",
+          available: true,
+          status: "idle",
+          hvac_mode: "heat",
+          hvac_action: "idle",
+          is_on: true,
+          is_heating: false,
+          current_temperature: 23.0,
+          target_temperature: 23.0,
+          delta_temperature: 0.0,
+          humidity: 51,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_kids_room_floor_heating",
+          room_name: "儿童房",
+          available: true,
+          status: "heating",
+          hvac_mode: "heat",
+          hvac_action: null,
+          is_on: true,
+          is_heating: true,
+          current_temperature: 20.5,
+          target_temperature: 22.5,
+          delta_temperature: 2.0,
+          humidity: 49,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_study_floor_heating",
+          room_name: "书房",
+          available: true,
+          status: "off",
+          hvac_mode: "off",
+          hvac_action: "off",
+          is_on: false,
+          is_heating: false,
+          current_temperature: 18.5,
+          target_temperature: 20.0,
+          delta_temperature: 1.5,
+          humidity: 44,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+        {
+          entity_id: "climate.miot_guest_room_floor_heating",
+          room_name: "客卧",
+          available: false,
+          status: "unavailable",
+          hvac_mode: "unavailable",
+          hvac_action: null,
+          is_on: false,
+          is_heating: false,
+          current_temperature: null,
+          target_temperature: 20.0,
+          delta_temperature: null,
+          humidity: null,
+          min_temp: 5,
+          max_temp: 35,
+          temp_step: 0.5,
+          hvac_modes: ["off", "heat"],
+          preferred_heat_mode: "heat",
+        },
+      ];
+
+      const logEl = document.getElementById("log");
+      function appendLog(msg) {
+        const line = document.createElement("div");
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        logEl.prepend(line);
+      }
+
+      function generateMockHistory(startIso, endIso, entityIds) {
+        const startMs = Date.parse(startIso);
+        const endMs = Date.parse(endIso);
+        const steps = 48;
+        const result = {};
+
+        const profiles = {
+          "climate.miot_living_room_floor_heating": {
+            base: 19.6,
+            end: 21.5,
+            target: 24.0,
+            prevTarget: 22.0,
+            amp: 0.9,
+            phase: 0.4,
+          },
+          "climate.miot_master_bedroom_floor_heating": {
+            base: 22.6,
+            end: 23.0,
+            target: 23.0,
+            prevTarget: 22.5,
+            amp: 0.45,
+            phase: 1.7,
+          },
+          "climate.miot_kids_room_floor_heating": {
+            base: 19.8,
+            end: 20.5,
+            target: 22.5,
+            prevTarget: 21.0,
+            amp: 0.7,
+            phase: 2.5,
+          },
+          "climate.miot_study_floor_heating": {
+            base: 20.4,
+            end: 18.5,
+            target: 20.0,
+            prevTarget: 20.0,
+            amp: 0.35,
+            phase: 3.8,
+          },
+        };
+
+        for (const eid of entityIds) {
+          const p = profiles[eid];
+          if (!p) {
+            result[eid] = [];
+            continue;
+          }
+          const series = [];
+          for (let i = 0; i <= steps; i++) {
+            const ratio = i / steps;
+            const tsSec = (startMs + (endMs - startMs) * ratio) / 1000;
+            const trend = p.base + (p.end - p.base) * ratio;
+            const wave = Math.sin(ratio * Math.PI * 2.2 + p.phase) * p.amp * (1 - ratio * 0.6);
+            const temp = Math.round((trend + wave) * 10) / 10;
+            const tgt = ratio < 0.45 ? p.prevTarget : p.target;
+            series.push({
+              s: eid.includes("study") && ratio > 0.55 ? "off" : "heat",
+              a: {
+                current_temperature: i === steps ? p.end : temp,
+                temperature: tgt,
+              },
+              lu: tsSec,
+            });
+          }
+          result[eid] = series;
+        }
+        return result;
+      }
+
+      const mockSchedule = {
+        enabled: true,
+        away_enabled: true,
+        away_mode: "eco_temp",
+        away_temperature: 16.0,
+        presence_known: true,
+        is_away: false,
+        away_active: false,
+        enabled_rooms_count: 3,
+        is_weekend_today: false,
+        next_event: {
+          entity_id: "climate.miot_living_room_floor_heating",
+          room_name: "客厅",
+          time: "22:30",
+          action: "heat",
+          temperature: 19.5,
+          label: "夜间保温",
+        },
+        rooms: {
+          "climate.miot_living_room_floor_heating": {
+            enabled: true,
+            split_weekend: true,
+            effective_mode: "scheduled",
+            override_paused: false,
+            next_change_time: "22:30",
+            weekday: [
+              { time: "06:30", action: "heat", temperature: 22.0, label: "晨起预热" },
+              { time: "09:00", action: "heat", temperature: 19.0, label: "白天节能" },
+              { time: "17:00", action: "heat", temperature: 24.0, label: "回家升温" },
+              { time: "22:30", action: "heat", temperature: 19.5, label: "夜间保温" },
+            ],
+            weekend: [
+              { time: "08:00", action: "heat", temperature: 22.5, label: "周末全天" },
+              { time: "23:00", action: "heat", temperature: 19.5, label: "夜间保温" },
+            ],
+          },
+          "climate.miot_master_bedroom_floor_heating": {
+            enabled: true,
+            split_weekend: true,
+            effective_mode: "override",
+            override_paused: true,
+            next_change_time: "23:30",
+            weekday: [
+              { time: "07:00", action: "heat", temperature: 19.0, label: "白天节能" },
+              { time: "20:30", action: "heat", temperature: 22.5, label: "睡前升温" },
+              { time: "23:30", action: "heat", temperature: 20.5, label: "夜间舒适" },
+            ],
+            weekend: [
+              { time: "08:30", action: "heat", temperature: 19.5, label: "白天保温" },
+              { time: "21:00", action: "heat", temperature: 22.5, label: "睡前升温" },
+              { time: "23:30", action: "heat", temperature: 20.5, label: "夜间舒适" },
+            ],
+          },
+          "climate.miot_kids_room_floor_heating": {
+            enabled: true,
+            split_weekend: true,
+            effective_mode: "scheduled",
+            override_paused: false,
+            next_change_time: "23:00",
+            weekday: [
+              { time: "07:00", action: "heat", temperature: 19.0, label: "白天节能" },
+              { time: "19:30", action: "heat", temperature: 22.5, label: "睡前升温" },
+              { time: "23:00", action: "heat", temperature: 20.5, label: "夜间舒适" },
+            ],
+            weekend: [
+              { time: "08:30", action: "heat", temperature: 21.0, label: "周末舒适" },
+              { time: "23:00", action: "heat", temperature: 20.5, label: "夜间舒适" },
+            ],
+          },
+          "climate.miot_study_floor_heating": {
+            enabled: false,
+            split_weekend: false,
+            effective_mode: "off",
+            override_paused: false,
+            next_change_time: "08:30",
+            weekday: [
+              { time: "08:30", action: "heat", temperature: 21.5, label: "工作舒适" },
+              { time: "22:00", action: "off", temperature: 18.0, label: "夜间关闭" },
+            ],
+            weekend: [
+              { time: "08:30", action: "heat", temperature: 21.5, label: "工作舒适" },
+              { time: "22:00", action: "off", temperature: 18.0, label: "夜间关闭" },
+            ],
+          },
+        },
+      };
+
+      function rebuildMockHass() {
+        const states = {};
+        for (const r of roomsData) {
+          r.delta_temperature =
+            r.current_temperature !== null && r.target_temperature !== null
+              ? Math.round((r.target_temperature - r.current_temperature) * 10) / 10
+              : null;
+          if (!r.available) {
+            r.status = "unavailable";
+            r.is_on = false;
+            r.is_heating = false;
+          } else if (!r.is_on) {
+            r.status = "off";
+            r.is_heating = false;
+            r.hvac_mode = "off";
+            r.hvac_action = "off";
+          } else {
+            r.hvac_mode = "heat";
+            r.is_heating = r.target_temperature - r.current_temperature >= 0.5;
+            r.status = r.is_heating ? "heating" : "idle";
+            r.hvac_action = r.is_heating ? "heating" : "idle";
+          }
+
+          states[r.entity_id] = {
+            entity_id: r.entity_id,
+            state: r.available ? (r.is_on ? "heat" : "off") : "unavailable",
+            attributes: {
+              friendly_name: r.room_name + "地暖",
+              current_temperature: r.current_temperature,
+              temperature: r.target_temperature,
+              hvac_action: r.hvac_action,
+              hvac_modes: r.hvac_modes,
+              min_temp: r.min_temp,
+              max_temp: r.max_temp,
+              target_temp_step: r.temp_step,
+              current_humidity: r.humidity,
+            },
+          };
+        }
+
+        states["sensor.itherm_overview"] = {
+          entity_id: "sensor.itherm_overview",
+          state: String(roomsData.filter((r) => r.is_on).length),
+          attributes: {
+            itherm_overview: true,
+            entry_id: "demo_entry",
+            title: "全屋地暖",
+            schedule: JSON.parse(JSON.stringify(mockSchedule)),
+            rooms: roomsData.map((r) => ({ ...r })),
+          },
+        };
+
+        return {
+          states,
+          services: {
+            itherm: {
+              set_room_power: {},
+              set_room_temperature: {},
+              set_all_power: {},
+              set_schedule_config: {},
+              set_room_schedule: {},
+              clear_room_override: {},
+            },
+          },
+          async callWS(msg) {
+            if (msg && msg.type === "history/history_during_period") {
+              return generateMockHistory(
+                msg.start_time,
+                msg.end_time,
+                msg.entity_ids || []
+              );
+            }
+            return {};
+          },
+          async callService(domain, service, data) {
+            appendLog(`callService(${domain}.${service}, ${JSON.stringify(data)})`);
+            if (service === "set_room_power") {
+              const room = roomsData.find((r) => r.entity_id === data.entity_id);
+              if (room && room.available) room.is_on = Boolean(data.on);
+            } else if (service === "set_room_temperature") {
+              const room = roomsData.find((r) => r.entity_id === data.entity_id);
+              if (room && room.available) {
+                room.target_temperature = Number(data.temperature);
+                if (data.turn_on) room.is_on = true;
+              }
+            } else if (service === "set_all_power") {
+              for (const r of roomsData) {
+                if (r.available) r.is_on = Boolean(data.on);
+              }
+            } else if (service === "set_schedule_config") {
+              if (typeof data.enabled === "boolean") mockSchedule.enabled = data.enabled;
+              if (typeof data.away_enabled === "boolean") mockSchedule.away_enabled = data.away_enabled;
+              if (data.away_mode) mockSchedule.away_mode = data.away_mode;
+              if (typeof data.away_temperature === "number") mockSchedule.away_temperature = data.away_temperature;
+            } else if (service === "set_room_schedule" && data.entity_id) {
+              const cur = mockSchedule.rooms[data.entity_id] || {};
+              mockSchedule.rooms[data.entity_id] = {
+                ...cur,
+                enabled: Boolean(data.enabled),
+                split_weekend: Boolean(data.split_weekend),
+                weekday: data.weekday || cur.weekday || [],
+                weekend: data.weekend || cur.weekend || [],
+                effective_mode: mockSchedule.enabled && data.enabled ? "scheduled" : "off",
+                override_paused: false,
+              };
+              mockSchedule.enabled_rooms_count = Object.values(mockSchedule.rooms).filter((x) => x.enabled).length;
+            } else if (service === "clear_room_override" && data.entity_id) {
+              const cur = mockSchedule.rooms[data.entity_id];
+              if (cur) {
+                cur.override_paused = false;
+                cur.effective_mode = mockSchedule.enabled && cur.enabled ? "scheduled" : "off";
+              }
+            }
+            card.hass = rebuildMockHass();
+          },
+        };
+      }
+
+      const card = document.getElementById("card");
+      let config = {
+        entity: "sensor.itherm_overview",
+        layout: "grid",
+        show_global_controls: false,
+      };
+      card.setConfig(config);
+      card.hass = rebuildMockHass();
+
+      card.addEventListener("hass-more-info", (e) => {
+        appendLog(`hass-more-info -> ${e.detail.entityId}`);
+      });
+
+      document.getElementById("toggleTheme").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+      });
+      document.getElementById("toggleLayout").addEventListener("click", () => {
+        config = { ...config, layout: config.layout === "grid" ? "list" : "grid" };
+        card.setConfig(config);
+      });
+      document.getElementById("toggleGlobal").addEventListener("click", () => {
+        config = { ...config, show_global_controls: !config.show_global_controls };
+        card.setConfig(config);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "domain": "itherm",
+  "name": "iTherm Floor Heating",
+  "codeowners": ["@JonyLab"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "after_dependencies": ["lovelace", "xiaomi_home", "xiaomi_miot"],
+  "documentation": "https://github.com/JonyLab/iHome",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/JonyLab/iHome/issues",
+  "requirements": [],
+  "version": "1.3.6"
+}

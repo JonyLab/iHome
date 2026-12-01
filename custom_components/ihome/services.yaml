@@ -1,0 +1,44 @@
+set_all_lights:
+  name: 全屋或指定房间灯光一键开关
+  description: 一键开启或关闭全部（或指定房间）照明灯具，自动跳过设备指示灯。
+  fields:
+    "on":
+      name: 开关状态
+      required: true
+      selector:
+        boolean:
+    area:
+      name: 房间名称（可选）
+      required: false
+      selector:
+        text:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:
+
+apply_scene:
+  name: 应用预设灯光情景
+  description: 一键应用明亮日光、温馨放松、观影氛围或晚安关灯情景。
+  fields:
+    scene:
+      name: 情景 ID
+      required: true
+      selector:
+        select:
+          options:
+            - bright
+            - cozy
+            - cinema
+            - sleep
+    area:
+      name: 房间名称（可选）
+      required: false
+      selector:
+        text:
+    entry_id:
+      name: 配置条目 ID
+      required: false
+      selector:
+        text:

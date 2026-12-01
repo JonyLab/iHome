@@ -1,0 +1,266 @@
+"""Automatic room-grouped lighting discovery and state normalization for iHome."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from .const import INDICATOR_LIGHT_KEYWORDS
+
+UNAVAILABLE_STATES = {"unavailable", "unknown", "none", ""}
+
+_LIGHT_SUFFIX_RE = re.compile(r"\s*(?:灯光|灯|light)\s*$", re.IGNORECASE)
+_AC_SUFFIX_RE = re.compile(r"\s*(?:空调|air\s*conditioner|ac)\s*$", re.IGNORECASE)
+_FLOOR_HEATING_HINTS = ("地暖", "温控器", "floor", "underfloor", "radiator", "heating_thermostat")
+_AC_MODE_HINTS = {"cool", "dry", "fan_only"}
+_AC_NAME_HINTS = ("空调", "air_conditioner", "airconditioner", "central_ac", "vrf")
+
+
+def is_indicator_light(entity_id: str, friendly_name: str = "") -> bool:
+    """Return True if a light.* entity is a device status indicator LED rather than room lighting."""
+    haystack = f"{entity_id} {friendly_name}".lower()
+    return any(kw in haystack for kw in INDICATOR_LIGHT_KEYWORDS)
+
+
+def clean_light_name(friendly_name: str, area_name: str | None, entity_id: str) -> str:
+    """Produce a clean display name like '磁吸轨道灯' instead of '客厅 磁吸轨道灯 灯'."""
+    name = (friendly_name or "").strip()
+    if area_name and name.startswith(area_name):
+        stripped = name[len(area_name) :].strip(" -_·")
+        if stripped:
+            name = stripped
+    cleaned = _LIGHT_SUFFIX_RE.sub("", name).strip()
+    return cleaned or name or entity_id.split(".", 1)[-1]
+
+
+def _get_registries(hass: Any) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
+    ent_map: dict[str, Any] = {}
+    dev_map: dict[str, Any] = {}
+    area_map: dict[str, str] = {}
+    try:
+        from homeassistant.helpers import area_registry, device_registry, entity_registry
+
+        er = entity_registry.async_get(hass)
+        dr = device_registry.async_get(hass)
+        ar = area_registry.async_get(hass)
+        if er and hasattr(er, "entities"):
+            for ent in er.entities.values():
+                ent_map[ent.entity_id] = ent
+        if dr and hasattr(dr, "devices"):
+            for dev in dr.devices.values():
+                dev_map[dev.id] = dev
+        if ar:
+            if hasattr(ar, "async_list_areas"):
+                for area in ar.async_list_areas():
+                    area_map[area.id] = area.name
+            elif hasattr(ar, "areas"):
+                for area in ar.areas.values():
+                    area_map[area.id] = area.name
+    except Exception:  # noqa: BLE001
+        pass
+    return ent_map, dev_map, area_map
+
+
+def discover_room_lights(hass: Any) -> list[dict[str, Any]]:
+    """Auto-discover room illumination light.* entities, filtering out indicator LEDs."""
+    ent_map, dev_map, area_map = _get_registries(hass)
+    lights: list[dict[str, Any]] = []
+
+    all_states = list(hass.states.async_all()) if hasattr(hass.states, "async_all") else []
+    for st in all_states:
+        eid = st.entity_id
+        if not eid.startswith("light."):
+            continue
+        attrs = getattr(st, "attributes", {}) or {}
+        fname = str(attrs.get("friendly_name") or "")
+        if is_indicator_light(eid, fname):
+            continue
+
+        reg_ent = ent_map.get(eid)
+        if reg_ent and getattr(reg_ent, "disabled_by", None):
+            continue
+
+        dev_id = getattr(reg_ent, "device_id", None) if reg_ent else None
+        dev = dev_map.get(dev_id) if dev_id else None
+        area_id = (getattr(reg_ent, "area_id", None) if reg_ent else None) or (
+            getattr(dev, "area_id", None) if dev else None
+        )
+        area_name = area_map.get(area_id) if area_id else "全屋"
+
+        lights.append(
+            {
+                "entity_id": eid,
+                "name": clean_light_name(fname, area_name if area_id else None, eid),
+                "area": area_name or "全屋",
+            }
+        )
+
+    lights.sort(key=lambda item: (item["area"], item["name"]))
+    return lights
+
+
+def normalize_light_state(hass: Any, cfg: dict[str, Any]) -> dict[str, Any]:
+    """Read a configured light entity into a normalized dict for the Bento UI."""
+    eid = cfg["entity_id"]
+    st = hass.states.get(eid)
+    available = st is not None and str(st.state).lower() not in UNAVAILABLE_STATES
+    is_on = available and str(st.state).lower() == "on"
+    attrs = (getattr(st, "attributes", {}) or {}) if st is not None else {}
+
+    supported_modes = [str(m).lower() for m in (attrs.get("supported_color_modes") or [])]
+    supports_rgb = any(m in supported_modes for m in ("rgb", "rgbw", "rgbww", "hs", "xy"))
+    supports_color_temp = "color_temp" in supported_modes or attrs.get("min_color_temp_kelvin") is not None
+    supports_brightness = (
+        supports_rgb
+        or supports_color_temp
+        or "brightness" in supported_modes
+        or attrs.get("brightness") is not None
+    )
+
+    raw_bri = attrs.get("brightness")
+    brightness_pct = (
+        max(1, min(100, round((float(raw_bri) / 255.0) * 100)))
+        if (is_on and raw_bri is not None)
+        else (100 if is_on and not supports_brightness else 0)
+    )
+
+    min_k = int(attrs.get("min_color_temp_kelvin") or 2700)
+    max_k = int(attrs.get("max_color_temp_kelvin") or 6500)
+    cur_k = attrs.get("color_temp_kelvin")
+    color_temp_kelvin = int(cur_k) if cur_k is not None else None
+
+    rgb_raw = attrs.get("rgb_color")
+    rgb_color = (
+        [int(rgb_raw[0]), int(rgb_raw[1]), int(rgb_raw[2])]
+        if isinstance(rgb_raw, (list, tuple)) and len(rgb_raw) == 3
+        else None
+    )
+
+    effects = [str(e) for e in (attrs.get("effect_list") or []) if e]
+
+    return {
+        "entity_id": eid,
+        "name": cfg.get("name") or attrs.get("friendly_name") or eid.split(".", 1)[-1],
+        "area": cfg.get("area") or "全屋",
+        "available": available,
+        "is_on": is_on,
+        "brightness_pct": brightness_pct,
+        "supports_brightness": supports_brightness,
+        "supports_color_temp": supports_color_temp,
+        "supports_rgb": supports_rgb,
+        "min_kelvin": min_k,
+        "max_kelvin": max_k,
+        "color_temp_kelvin": color_temp_kelvin,
+        "color_mode": attrs.get("color_mode"),
+        "rgb_color": rgb_color,
+        "effect": attrs.get("effect"),
+        "effect_list": effects,
+    }
+
+
+def aggregate_lights(lights: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute whole-home lighting summary across all configured room lights."""
+    available = [l for l in lights if l.get("available")]
+    on_lights = [l for l in available if l.get("is_on")]
+
+    areas: dict[str, dict[str, Any]] = {}
+    for l in lights:
+        area = l.get("area") or "全屋"
+        grp = areas.setdefault(area, {"area": area, "total": 0, "on": 0})
+        grp["total"] += 1
+        if l.get("available") and l.get("is_on"):
+            grp["on"] += 1
+
+    return {
+        "total_lights": len(lights),
+        "on_lights": len(on_lights),
+        "any_on": len(on_lights) > 0,
+        "areas": list(areas.values()),
+        "lights": lights,
+    }
+
+
+def is_air_conditioner_entity(entity_id: str, friendly_name: str = "", attributes: dict[str, Any] | None = None) -> bool:
+    """Return True if a climate.* entity represents an air conditioner rather than floor heating."""
+    if not entity_id.startswith("climate."):
+        return False
+    attrs = attributes or {}
+    hay = f"{entity_id} {friendly_name} {attrs.get('model', '')} {attrs.get('miot_type', '')}".lower()
+    if any(k in hay for k in _FLOOR_HEATING_HINTS):
+        return False
+    hvac_modes = {str(m).lower() for m in (attrs.get("hvac_modes") or [])}
+    if hvac_modes & _AC_MODE_HINTS:
+        return True
+    return any(k in hay for k in _AC_NAME_HINTS)
+
+
+def discover_room_acs(hass: Any) -> list[dict[str, Any]]:
+    """Auto-discover room air conditioner climate.* entities with Area Registry mapping."""
+    ent_map, dev_map, area_map = _get_registries(hass)
+    acs: list[dict[str, Any]] = []
+
+    all_states = list(hass.states.async_all()) if hasattr(hass.states, "async_all") else []
+    for st in all_states:
+        eid = st.entity_id
+        if not eid.startswith("climate."):
+            continue
+        attrs = getattr(st, "attributes", {}) or {}
+        fname = str(attrs.get("friendly_name") or "")
+        if not is_air_conditioner_entity(eid, fname, attrs):
+            continue
+
+        reg_ent = ent_map.get(eid)
+        if reg_ent and getattr(reg_ent, "disabled_by", None):
+            continue
+
+        dev_id = getattr(reg_ent, "device_id", None) if reg_ent else None
+        dev = dev_map.get(dev_id) if dev_id else None
+        area_id = (getattr(reg_ent, "area_id", None) if reg_ent else None) or (
+            getattr(dev, "area_id", None) if dev else None
+        )
+        area_name = area_map.get(area_id) if area_id else None
+        if not area_name:
+            cleaned = _AC_SUFFIX_RE.sub("", fname).strip()
+            area_name = cleaned or "全屋"
+
+        acs.append(
+            {
+                "entity_id": eid,
+                "name": fname or eid.split(".", 1)[-1],
+                "area": area_name,
+            }
+        )
+
+    acs.sort(key=lambda item: (item["area"], item["name"]))
+    return acs
+
+
+def normalize_ac_state(hass: Any, cfg: dict[str, Any]) -> dict[str, Any]:
+    """Read an AC climate entity into a normalized dict for the 3D view & drawer."""
+    eid = cfg["entity_id"]
+    st = hass.states.get(eid)
+    state_str = str(st.state).lower() if st is not None else "unavailable"
+    available = st is not None and state_str not in UNAVAILABLE_STATES
+    is_on = available and state_str != "off"
+    attrs = (getattr(st, "attributes", {}) or {}) if st is not None else {}
+
+    def _flt(val: Any) -> float | None:
+        try:
+            f = float(val)
+            return round(f, 1) if f == f else None
+        except (TypeError, ValueError):
+            return None
+
+    return {
+        "entity_id": eid,
+        "name": cfg.get("name") or attrs.get("friendly_name") or eid.split(".", 1)[-1],
+        "area": cfg.get("area") or "全屋",
+        "available": available,
+        "is_on": is_on,
+        "hvac_mode": state_str if available else "off",
+        "hvac_action": str(attrs.get("hvac_action") or "").lower() or None,
+        "current_temperature": _flt(attrs.get("current_temperature")),
+        "target_temperature": _flt(attrs.get("temperature")),
+        "fan_mode": attrs.get("fan_mode"),
+        "hvac_modes": [str(m).lower() for m in (attrs.get("hvac_modes") or [])],
+    }

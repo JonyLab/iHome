@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure iAir Air Quality & Purifier Automation",
+        "description": "Automatically discovered air purifiers and paired room air monitors. Select rooms to manage.",
+        "data": {
+          "title": "Dashboard Title",
+          "selected_rooms": "Rooms",
+          "poll_interval": "Fallback Poll Interval (seconds)"
+        }
+      },
+      "room_names": {
+        "title": "Confirm Room Display Names",
+        "description": "Customize how each room appears on the iAir card."
+      }
+    },
+    "error": {
+      "no_rooms_selected": "Please select at least one room."
+    },
+    "abort": {
+      "no_devices_found": "No air purifiers or air quality sensors were discovered in Home Assistant."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure iAir Options",
+        "data": {
+          "title": "Dashboard Title",
+          "poll_interval": "Fallback Poll Interval (seconds)",
+          "rescan_devices": "Re-scan and re-pair air devices"
+        }
+      }
+    }
+  }
+}

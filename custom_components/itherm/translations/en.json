@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "iTherm Floor Heating",
+        "description": "Select the Mijia / Xiaomi Miot floor heating climate entities to track (auto-discovered: {discovered_count}).",
+        "data": {
+          "name": "Hub name",
+          "entities": "Floor heating thermostats (climate entities)",
+          "heating_tolerance": "Inferred heating delta threshold (°C)"
+        },
+        "data_description": {
+          "heating_tolerance": "When a xiaomi_miot thermostat does not report hvac_action, treat it as actively heating if (target - current) >= this value."
+        }
+      },
+      "room_names": {
+        "title": "Customize Room Names",
+        "description": "Confirm or adjust the display name for each selected floor heating room."
+      }
+    },
+    "error": {
+      "no_entities": "Please select at least one climate entity."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "iTherm Settings",
+        "description": "Update the tracked floor heating thermostats or heating detection threshold.",
+        "data": {
+          "entities": "Floor heating thermostats (climate entities)",
+          "heating_tolerance": "Inferred heating delta threshold (°C)"
+        }
+      },
+      "room_names": {
+        "title": "Customize Room Names",
+        "description": "Confirm or adjust the display name for each room."
+      }
+    },
+    "error": {
+      "no_entities": "Please select at least one climate entity."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overview": {
+        "name": "Overview"
+      },
+      "average_temperature": {
+        "name": "Average temperature"
+      },
+      "heating_rooms": {
+        "name": "Heating rooms"
+      }
+    },
+    "binary_sensor": {
+      "any_heating": {
+        "name": "Any room heating"
+      }
+    },
+    "switch": {
+      "smart_schedule": {
+        "name": "Smart schedule"
+      },
+      "away_eco": {
+        "name": "Away eco mode"
+      }
+    }
+  }
+}

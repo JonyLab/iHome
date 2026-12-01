@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "iTherm 全屋地暖",
+        "description": "选择需要聚合展示和控制的米家（Xiaomi Miot）地暖温控实体（已自动发现 {discovered_count} 个候选实体）。",
+        "data": {
+          "name": "显示名称",
+          "entities": "地暖温控器（climate 实体）",
+          "heating_tolerance": "加热状态推断温差阈值（°C）"
+        },
+        "data_description": {
+          "heating_tolerance": "当部分 xiaomi_miot 地暖实体未上报 hvac_action 时，若（目标温度 - 当前温度）≥ 该阈值，则判定为正在加热。"
+        }
+      },
+      "room_names": {
+        "title": "自定义房间名称",
+        "description": "确认或修改每个地暖温控器在卡片中显示的房间名称。"
+      }
+    },
+    "error": {
+      "no_entities": "请至少选择一个地暖 climate 实体。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "iTherm 地暖设置",
+        "description": "调整需要管理的地暖温控实体或加热判断温差阈值。",
+        "data": {
+          "entities": "地暖温控器（climate 实体）",
+          "heating_tolerance": "加热状态推断温差阈值（°C）"
+        }
+      },
+      "room_names": {
+        "title": "自定义房间名称",
+        "description": "确认或修改每个房间在面板中的显示名称。"
+      }
+    },
+    "error": {
+      "no_entities": "请至少选择一个地暖 climate 实体。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overview": {
+        "name": "地暖总览"
+      },
+      "average_temperature": {
+        "name": "全屋均温"
+      },
+      "heating_rooms": {
+        "name": "正在加热房间数"
+      }
+    },
+    "binary_sensor": {
+      "any_heating": {
+        "name": "任意房间加热中"
+      }
+    },
+    "switch": {
+      "smart_schedule": {
+        "name": "智能定时托管"
+      },
+      "away_eco": {
+        "name": "离家自动节能"
+      }
+    }
+  }
+}

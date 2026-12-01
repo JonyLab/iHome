@@ -1,0 +1,2278 @@
+/* iHome 3D Engine — Crystal-Glass Architectural WebGL Digital Twin (Three.js r170) */
+import * as THREE from "./three.module.min.js";
+
+// ---------------------------------------------------------------------------
+// 4 Atmospheric Weather / Time-of-Day Moods (Xiaomi / Apple 3D Smart Home)
+// ---------------------------------------------------------------------------
+
+export const ATMOSPHERE_PRESETS = {
+  night: {
+    id: "night",
+    label: "星夜",
+    bgCss: "linear-gradient(180deg, #09101c 0%, #162336 52%, #29384e 100%)",
+    skyStops: ["#09101c", "#162336", "#2b3d54"],
+    shadowColor: 0x040812,
+    shadowOpacity: 0.38,
+    slabTopColor: 0xa5b4c8,
+    slabSideColor: 0x56657a,
+    furnitureColor: 0xbac7d8,
+    accentWoodColor: 0x8f9eb3,
+    wallColor: 0xd8e8ff,
+    wallOpacity: 0.16,
+    wallFrostRoughness: 0.38,
+    wallTransmission: 0.84,
+    wallEmissive: 0x2a3b52,
+    wallEmissiveIntensity: 0.38,
+    edgeColor: 0xdceaff,
+    edgeOpacity: 0.48,
+    windowBeamColor: 0x8fb4e6,
+    windowBeamOpacity: 0.18,
+    hemiSky: 0x6f8eb8,
+    hemiGround: 0x1a2538,
+    hemiIntensity: 0.56,
+    sunColor: 0xa4c0e6,
+    sunIntensity: 0.50,
+    sunPos: [-11, 17, -9],
+    fillColor: 0x5c7ca8,
+    fillIntensity: 0.30,
+    lightBoost: 1.35,
+    lanternBoost: 1.0,
+    stars: true,
+    rain: false,
+  },
+  rain: {
+    id: "rain",
+    label: "阴雨",
+    bgCss: "linear-gradient(180deg, #4a627d 0%, #6d86a2 52%, #92abc5 100%)",
+    skyStops: ["#4a627d", "#6d86a2", "#93acc6"],
+    shadowColor: 0x1b2b3d,
+    shadowOpacity: 0.26,
+    slabTopColor: 0xe0e8f1,
+    slabSideColor: 0x8c9eb3,
+    furnitureColor: 0xedf2f8,
+    accentWoodColor: 0xcfd9e5,
+    wallColor: 0xf4f9ff,
+    wallOpacity: 0.27,
+    wallFrostRoughness: 0.42,
+    wallTransmission: 0.80,
+    wallEmissive: 0x8ea6c2,
+    wallEmissiveIntensity: 0.14,
+    edgeColor: 0xffffff,
+    edgeOpacity: 0.72,
+    windowBeamColor: 0xdbeeff,
+    windowBeamOpacity: 0.36,
+    hemiSky: 0xd4e4f5,
+    hemiGround: 0x687e96,
+    hemiIntensity: 1.18,
+    sunColor: 0xe6f1fc,
+    sunIntensity: 0.96,
+    sunPos: [-11, 18, -6],
+    fillColor: 0xb2cae4,
+    fillIntensity: 0.52,
+    lightBoost: 0.92,
+    lanternBoost: 0.42,
+    stars: false,
+    rain: true,
+  },
+  sunny: {
+    id: "sunny",
+    label: "晴日",
+    bgCss: "linear-gradient(180deg, #1b6dc4 0%, #509be6 46%, #c2def8 100%)",
+    skyStops: ["#1b6dc4", "#529ce6", "#c3dff9"],
+    shadowColor: 0x1a4678,
+    shadowOpacity: 0.22,
+    slabTopColor: 0xedf2f8,
+    slabSideColor: 0xa2b6cd,
+    furnitureColor: 0xf7faff,
+    accentWoodColor: 0xdbe4ef,
+    wallColor: 0xffffff,
+    wallOpacity: 0.28,
+    wallFrostRoughness: 0.40,
+    wallTransmission: 0.81,
+    wallEmissive: 0xdcecff,
+    wallEmissiveIntensity: 0.10,
+    edgeColor: 0xffffff,
+    edgeOpacity: 0.80,
+    windowBeamColor: 0xffffff,
+    windowBeamOpacity: 0.45,
+    hemiSky: 0xf0f7ff,
+    hemiGround: 0x80a8d1,
+    hemiIntensity: 1.28,
+    sunColor: 0xfffaf0,
+    sunIntensity: 1.32,
+    sunPos: [-12, 20, -7],
+    fillColor: 0xc4e0fc,
+    fillIntensity: 0.56,
+    lightBoost: 0.78,
+    lanternBoost: 0.32,
+    stars: false,
+    rain: false,
+  },
+  sunset: {
+    id: "sunset",
+    label: "黄昏",
+    bgCss: "linear-gradient(180deg, #684927 0%, #8f704e 48%, #b79d81 100%)",
+    skyStops: ["#634525", "#8f6f4d", "#be9f80"],
+    shadowColor: 0x2f1e0e,
+    shadowOpacity: 0.28,
+    slabTopColor: 0xeee3d5,
+    slabSideColor: 0xa48c74,
+    furnitureColor: 0xf8f0e6,
+    accentWoodColor: 0xdccbb7,
+    wallColor: 0xfff6ea,
+    wallOpacity: 0.27,
+    wallFrostRoughness: 0.42,
+    wallTransmission: 0.80,
+    wallEmissive: 0xb88b5a,
+    wallEmissiveIntensity: 0.16,
+    edgeColor: 0xfff8ee,
+    edgeOpacity: 0.72,
+    windowBeamColor: 0xffd7a3,
+    windowBeamOpacity: 0.42,
+    hemiSky: 0xffe0b8,
+    hemiGround: 0x73563a,
+    hemiIntensity: 1.08,
+    sunColor: 0xffd299,
+    sunIntensity: 1.22,
+    sunPos: [-14, 13, -5],
+    fillColor: 0xe3b888,
+    fillIntensity: 0.48,
+    lightBoost: 1.05,
+    lanternBoost: 0.72,
+    stars: false,
+    rain: false,
+  },
+};
+
+export function resolveAutoAtmosphere(weatherState, isDarkTheme, hour = new Date().getHours()) {
+  const w = String(weatherState || "").toLowerCase();
+  if (w.includes("rain") || w.includes("pouring") || w.includes("lightning") || w.includes("snow") || w.includes("hail") || w.includes("fog")) {
+    return isDarkTheme && (hour >= 20 || hour < 6) ? "night" : "rain";
+  }
+  if (hour >= 19 || hour < 6) return "night";
+  if (hour >= 17 && hour < 19) return "sunset";
+  if (w.includes("cloudy") && !w.includes("partly")) return "rain";
+  return isDarkTheme ? "night" : "sunny";
+}
+
+// ---------------------------------------------------------------------------
+// Exact CAD Room Coordinates (1 unit = 1 meter, 11.94m x 13.95m)
+// X: West(-6) -> East(+6)   Z: North(-6.6) -> South(+6.4)
+// ---------------------------------------------------------------------------
+
+export const ROOM_3D_CONFIG = {
+  主卧: {
+    id: "主卧",
+    center: [-3.4, 0.7, -4.7],
+    labelPos: [-3.4, 2.85, -6.28],
+    acPos: [-3.4, 2.52, -6.28],
+    camera: { theta: -0.58, phi: 0.76, radius: 7.4, target: [-3.3, 0.55, -4.6] },
+    heatBounds: { x: -3.45, z: -4.65, w: 3.7, d: 3.4 },
+    litBox: { x1: -5.53, x2: -1.52, z1: -6.48, z2: -2.82 },
+    purifierPos: [-4.92, 1.48, -3.55],
+  },
+  儿童房: {
+    id: "儿童房",
+    center: [3.4, 0.7, -3.5],
+    labelPos: [3.55, 2.85, -5.22],
+    acPos: [3.55, 2.52, -5.22],
+    camera: { theta: -0.78, phi: 0.76, radius: 7.4, target: [3.35, 0.55, -3.45] },
+    heatBounds: { x: 3.4, z: -3.55, w: 3.4, d: 3.4 },
+    litBox: { x1: 1.47, x2: 5.53, z1: -5.43, z2: -1.62 },
+    purifierPos: [2.45, 1.65, -2.35],
+  },
+  书房: {
+    id: "书房",
+    center: [-3.4, 0.7, -1.35],
+    labelPos: [-3.4, 2.68, -2.72],
+    acPos: [-3.4, 2.50, -2.62],
+    camera: { theta: -0.62, phi: 0.75, radius: 6.8, target: [-3.3, 0.55, -1.35] },
+    heatBounds: { x: -3.45, z: -1.35, w: 3.7, d: 2.55 },
+    litBox: { x1: -5.53, x2: -0.72, z1: -2.78, z2: 0.08 },
+    purifierPos: [-4.95, 1.48, -1.25],
+  },
+  客厅: {
+    id: "客厅",
+    center: [-2.9, 0.7, 2.2],
+    labelPos: [-2.95, 2.78, 0.22],
+    acPos: [-2.95, 2.52, 0.28],
+    camera: { theta: -0.58, phi: 0.76, radius: 8.2, target: [-2.85, 0.55, 2.15] },
+    heatBounds: { x: -2.95, z: 2.2, w: 4.6, d: 3.9 },
+    litBox: { x1: -5.53, x2: -0.72, z1: 0.12, z2: 4.48, openSides: ["east"] },
+    purifierPos: null,
+  },
+};
+
+const OVERVIEW_CAMERA = {
+  theta: -0.66,
+  phi: 0.87,
+  radius: 26.2,
+  target: [0.05, 0.25, -0.35],
+};
+
+// Exact 3D positions of the 4 real lighting fixtures
+const FIXTURE_3D_SPECS = {
+  floor: { pos: [-4.45, 1.55, 1.45], floorPos: [-4.45, 0.055, 1.45], room: "客厅", distance: 6.2, baseIntensity: 2.35, poolRadius: 2.35 },
+  ceiling: { pos: [-2.9, 2.25, 2.1], floorPos: [-2.9, 0.055, 2.1], room: "客厅", distance: 8.2, baseIntensity: 3.1, poolRadius: 3.2 },
+  spot: { pos: [-2.9, 2.15, 3.65], floorPos: [-2.9, 0.055, 3.65], room: "客厅", distance: 5.5, baseIntensity: 2.2, poolRadius: 2.0 },
+  desk: { pos: [3.95, 1.15, -2.15], floorPos: [3.95, 0.055, -2.15], room: "儿童房", distance: 5.8, baseIntensity: 2.5, poolRadius: 2.1 },
+};
+
+function createSoftGlowTexture() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  grad.addColorStop(0.7, "rgba(255,255,255,0.14)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Smooth vertical sky gradient texture assigned to scene.background so WebGL frosted-glass transmission blurs the true sky!
+function createSkyBackgroundTexture(stops) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.0, stops[0]);
+  grad.addColorStop(0.48, stops[1]);
+  grad.addColorStop(1.0, stops[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 16, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Sandblasted frosted-glass roughness map (gives genuine blurred frosted acrylic texture with heavier frost near base)
+function createFrostedRoughnessTexture() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    const v = y / (size - 1); // 0 = top, 1 = bottom
+    // Heavier frosted blur at bottom (0.94) & delicate top rim (0.88), airy frosted mid (0.76)
+    const base = v > 0.7 ? 0.78 + (v - 0.7) * 0.65 : v < 0.08 ? 0.88 : 0.76;
+    for (let x = 0; x < size; x++) {
+      // Deterministic micro-grain noise for tactile frosted acid-etched glass
+      const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const grain = (n - Math.floor(n) - 0.5) * 0.09;
+      const val = Math.max(0, Math.min(255, Math.round((base + grain) * 255)));
+      const idx = (y * size + x) * 4;
+      img.data[idx] = val;
+      img.data[idx + 1] = val;
+      img.data[idx + 2] = val;
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Authentic plump rectangular bed pillow (soft rectangular corners + puffy center dome, NOT oval!)
+function createPillowGeo(pw, ph, pd) {
+  const geo = new THREE.BoxGeometry(pw, ph, pd, 12, 4, 8);
+  const pos = geo.attributes.position;
+  const hw = pw / 2;
+  const hh = ph / 2;
+  const hd = pd / 2;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const nx = x / hw; // -1..1
+    const nz = z / hd; // -1..1
+    // Softly round the 4 rectangular corners without turning into an oval
+    const cornerDist = Math.max(0, Math.abs(nx) - 0.72) * Math.max(0, Math.abs(nz) - 0.68);
+    if (cornerDist > 0) {
+      x *= 1 - cornerDist * 0.42;
+      z *= 1 - cornerDist * 0.42;
+    }
+    // Plump pillow loft: fuller in middle, pinched gracefully along perimeter seam
+    const domeX = Math.cos(Math.min(1, Math.abs(nx)) * Math.PI * 0.48);
+    const domeZ = Math.cos(Math.min(1, Math.abs(nz)) * Math.PI * 0.48);
+    const loft = 0.24 + 0.92 * Math.pow(domeX * domeZ, 0.55);
+    y *= loft;
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Luminous AC breeze fan texture (soft glowing air curtain + delicate flowing streaks like Xiaomi AC!)
+function createACBreezeTexture() {
+  const w = 128;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  // Soft wide luminous fan gradient (top = vent mouth, bottom = fading into room air)
+  const vGrad = ctx.createLinearGradient(0, 0, 0, h);
+  vGrad.addColorStop(0.0, "rgba(255,255,255,0.92)");
+  vGrad.addColorStop(0.28, "rgba(255,255,255,0.52)");
+  vGrad.addColorStop(0.72, "rgba(255,255,255,0.16)");
+  vGrad.addColorStop(1.0, "rgba(255,255,255,0)");
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal feathering so side edges melt smoothly into air
+  ctx.globalCompositeOperation = "destination-in";
+  const hGrad = ctx.createLinearGradient(0, 0, w, 0);
+  hGrad.addColorStop(0.0, "rgba(255,255,255,0)");
+  hGrad.addColorStop(0.18, "rgba(255,255,255,0.95)");
+  hGrad.addColorStop(0.5, "rgba(255,255,255,1)");
+  hGrad.addColorStop(0.82, "rgba(255,255,255,0.95)");
+  hGrad.addColorStop(1.0, "rgba(255,255,255,0)");
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Add subtle luminous breeze streamlines radiating down from the louver
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = "rgba(255,255,255,0.42)";
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  for (const frac of [0.24, 0.41, 0.59, 0.76]) {
+    ctx.beginPath();
+    ctx.moveTo(w * frac, 4);
+    ctx.quadraticCurveTo(w * (frac + (frac - 0.5) * 0.22), h * 0.48, w * (frac + (frac - 0.5) * 0.36), h * 0.90);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Curved 3D downward-sweeping AC airflow wave geometry
+function createCurvedAirflowGeo(width = 0.78, length = 1.05, drop = 0.62) {
+  const geo = new THREE.PlaneGeometry(width, length, 8, 12);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y0 = pos.getY(i); // +length/2 (vent) -> -length/2 (tip)
+    const t = (length / 2 - y0) / length; // 0 at vent -> 1 at tip
+    const spread = 1 + t * 0.45;
+    const z = t * length * 0.88;
+    const y = -Math.pow(t, 1.35) * drop;
+    pos.setXYZ(i, x * spread, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Xiaomi-style frosted acrylic glass wall texture (milky frosted base -> crystal clear mid -> delicate frosted top sheen)
+function createFrostedGlassWallTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 32;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, "rgba(255,255,255,0.72)");
+  grad.addColorStop(0.06, "rgba(255,255,255,0.34)");
+  grad.addColorStop(0.45, "rgba(255,255,255,0.26)");
+  grad.addColorStop(0.80, "rgba(255,255,255,0.48)");
+  grad.addColorStop(1.0, "rgba(255,255,255,0.82)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 32, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Bottom-up warm luminous wall gradient texture (iconic Xiaomi lit-room glowing glass cube!)
+function createVerticalWallGlowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  // Top rim delicate warm specular edge -> airy mid-glass -> warm radiant bottom floor bounce
+  grad.addColorStop(0.0, "rgba(255,255,255,0.34)");
+  grad.addColorStop(0.07, "rgba(255,255,255,0.12)");
+  grad.addColorStop(0.45, "rgba(255,255,255,0.22)");
+  grad.addColorStop(0.78, "rgba(255,255,255,0.62)");
+  grad.addColorStop(1.0, "rgba(255,255,255,0.96)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Smooth full-room interior floor wash texture (fills entire lit room warmly up to its glass walls)
+function createRoomFloorGlowTexture() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillRect(0, 0, size, size);
+  // Subtle brighter warm center + soft falloff near walls
+  const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.72);
+  grad.addColorStop(0, "rgba(255,255,255,0.35)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Smooth chamfered/beveled rounded-rectangle prism (Xiaomi sculptural porcelain furniture!)
+function createRoundedBoxGeo(w, h, d, r = 0.08, bevel = 0.025) {
+  const b = Math.min(bevel, h * 0.35, w * 0.25, d * 0.25);
+  const iw = Math.max(0.02, w - b * 2);
+  const id = Math.max(0.02, d - b * 2);
+  const cr = Math.min(r, iw * 0.48, id * 0.48);
+  const hw = iw / 2;
+  const hd = id / 2;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + cr, -hd);
+  shape.lineTo(hw - cr, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+  shape.lineTo(hw, hd - cr);
+  shape.quadraticCurveTo(hw, hd, hw - cr, hd);
+  shape.lineTo(-hw + cr, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+  shape.lineTo(-hw, -hd + cr);
+  shape.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+
+  const depth = Math.max(0.01, h - b * 2);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: b > 0.002,
+    bevelThickness: b,
+    bevelSize: b,
+    bevelSegments: 3,
+    curveSegments: 8,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
+// Soft pleated wave curtain fabric ribbon (matches Xiaomi architectural window drapery)
+function createWaveCurtainGeo(len, height, amp = 0.048, waves = 9) {
+  const segX = Math.max(24, waves * 6);
+  const geo = new THREE.PlaneGeometry(len, height, segX, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const u = (x / len + 0.5) * waves * Math.PI * 2;
+    pos.setZ(i, Math.sin(u) * amp);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export class IHome3DScene {
+  constructor(container, { onSelectRoom, onProject } = {}) {
+    this.container = container;
+    this.onSelectRoom = onSelectRoom || (() => {});
+    this.onProject = onProject || (() => {});
+
+    this.width = Math.max(280, container.clientWidth || 380);
+    this.height = Math.max(280, container.clientHeight || 380);
+    this._disposed = false;
+    this._raf = null;
+    this._clock = new THREE.Clock();
+
+    // Camera spherical state (current vs smooth spring target)
+    this._camCur = {
+      theta: OVERVIEW_CAMERA.theta,
+      phi: OVERVIEW_CAMERA.phi,
+      radius: OVERVIEW_CAMERA.radius,
+      target: new THREE.Vector3(...OVERVIEW_CAMERA.target),
+    };
+    this._camDst = {
+      theta: OVERVIEW_CAMERA.theta,
+      phi: OVERVIEW_CAMERA.phi,
+      radius: OVERVIEW_CAMERA.radius,
+      target: new THREE.Vector3(...OVERVIEW_CAMERA.target),
+    };
+
+    this._zoomedRoomId = null;
+    this._atmosphereId = "night";
+    this._latestFpState = null;
+    this._layer = "all";
+
+    this._roomHitMeshes = [];
+    this._heatMeshes = {};
+    this._heatPipes = {};
+    this._manifoldGroup = null;
+    this._roomLitBoxes = {};
+    this._purifierRings = {};
+    this._acUnits = {};
+    this._fixtureNodes = {};
+    this._rainLines = null;
+    this._starPoints = null;
+
+    this._initRenderer();
+    this._initLighting();
+    this._buildApartmentGeometry();
+    this._initWeatherParticles();
+    this._bindPointerControls();
+    this.setAtmosphere("night");
+    this._startLoop();
+  }
+
+  _initRenderer() {
+    this.scene = new THREE.Scene();
+    this.scene.fog = null;
+
+    this.camera = new THREE.PerspectiveCamera(34, this.width / this.height, 1.8, 95);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(this.width, this.height);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.transmissionResolutionScale = 0.5;
+
+    this.canvas = this.renderer.domElement;
+    this.canvas.style.display = "block";
+    this.canvas.style.width = "100%";
+    this.canvas.style.height = "100%";
+    this.canvas.style.touchAction = "none";
+    this.container.appendChild(this.canvas);
+
+    this._skyTextures = {};
+    for (const [id, preset] of Object.entries(ATMOSPHERE_PRESETS)) {
+      if (preset.skyStops) {
+        this._skyTextures[id] = createSkyBackgroundTexture(preset.skyStops);
+      }
+    }
+    this._glowTexture = createSoftGlowTexture();
+    this._acBreezeTex = createACBreezeTexture();
+    this._frostedWallTex = createFrostedGlassWallTexture();
+    this._frostedRoughTex = createFrostedRoughnessTexture();
+    this._wallGlowTexture = createVerticalWallGlowTexture();
+    this._roomFloorTexture = createRoomFloorGlowTexture();
+  }
+
+  _initLighting() {
+    this.hemiLight = new THREE.HemisphereLight(0x6d8bb5, 0x1a2333, 0.7);
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xa6c4ec, 0.8);
+    this.sunLight.position.set(-10, 16, -8);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.width = 1024;
+    this.sunLight.shadow.mapSize.height = 1024;
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 42;
+    const d = 11;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.normalBias = 0.02;
+    this.scene.add(this.sunLight);
+
+    this.fillLight = new THREE.DirectionalLight(0x5c7ca8, 0.38);
+    this.fillLight.position.set(11, 10, 11);
+    this.scene.add(this.fillLight);
+  }
+
+  _buildApartmentGeometry() {
+    // Shared materials (updated live when atmosphere changes!)
+    this._matGroundShadow = new THREE.ShadowMaterial({
+      color: 0x050a14,
+      opacity: 0.32,
+    });
+    this._matContactShadow = new THREE.MeshBasicMaterial({
+      map: this._glowTexture,
+      color: 0x050a14,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    });
+    this._matWindowBeam = new THREE.MeshBasicMaterial({
+      map: this._glowTexture,
+      color: 0xdbeeff,
+      transparent: true,
+      opacity: 0.32,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
+    this._matSlabTop = new THREE.MeshStandardMaterial({
+      color: 0xcbd6e4,
+      roughness: 0.78,
+      metalness: 0.03,
+    });
+    this._matSlabSide = new THREE.MeshStandardMaterial({
+      color: 0x76859b,
+      roughness: 0.7,
+      metalness: 0.08,
+    });
+    this._matFurn = new THREE.MeshStandardMaterial({
+      color: 0xdde5ef,
+      roughness: 0.65,
+      metalness: 0.04,
+    });
+    this._matFurnAccent = new THREE.MeshStandardMaterial({
+      color: 0xb4c0d0,
+      roughness: 0.72,
+      metalness: 0.05,
+    });
+    this._matRug = new THREE.MeshStandardMaterial({
+      color: 0xb4c0d0,
+      roughness: 0.82,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    // True real-time Frosted Glass (MeshPhysicalMaterial transmission + roughness Gaussian blur!)
+    this._matWallGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xeaf2ff,
+      transmission: 0.78,
+      roughness: 0.46,
+      roughnessMap: this._frostedRoughTex,
+      thickness: 0.35,
+      ior: 1.32,
+      reflectivity: 0.28,
+      metalness: 0.0,
+      transparent: false,
+      opacity: 1.0,
+      side: THREE.DoubleSide,
+    });
+    // True-thickness anti-aliased luminous single-line top rim & subtle corner ribs (Xiaomi crystal acrylic style!)
+    this._matWallRim = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    this._matWallCorner = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    });
+    this._matWindowFrame = new THREE.MeshStandardMaterial({
+      color: 0x3b4758,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.45,
+      metalness: 0.18,
+    });
+    this._matCurtain = new THREE.MeshStandardMaterial({
+      color: 0xf4f8ff,
+      roughness: 0.85,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+    this._matDarkAccent = new THREE.MeshStandardMaterial({
+      color: 0x3b4758,
+      roughness: 0.45,
+      metalness: 0.2,
+    });
+    this._matPlant = new THREE.MeshStandardMaterial({
+      color: 0x5da47a,
+      roughness: 0.75,
+    });
+
+    // Transparent shadow-only ground plane so the rich CSS sky gradient shines through!
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), this._matGroundShadow);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.36;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    // Soft floating architectural plinth contact shadow (iconic Xiaomi floating-house look)
+    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 19.0), this._matContactShadow);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0.15, -0.355, -0.2);
+    this.scene.add(contactShadow);
+
+    this.homeGroup = new THREE.Group();
+    this.scene.add(this.homeGroup);
+
+    // 1. Stepped Apartment Floor Slabs (exact CAD footprint!)
+    const addSlab = (x, z, w, d) => {
+      const geo = new THREE.BoxGeometry(w, 0.34, d);
+      const mats = [
+        this._matSlabSide,
+        this._matSlabSide,
+        this._matSlabTop,
+        this._matSlabSide,
+        this._matSlabSide,
+        this._matSlabSide,
+      ];
+      const mesh = new THREE.Mesh(geo, mats);
+      mesh.position.set(x, -0.17, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.homeGroup.add(mesh);
+    };
+
+    // Main West-to-Center block (主卧 + 书房 + 客厅 + 主卫 + 衣帽间 + 餐厅)
+    addSlab(-1.25, -1.0, 8.6, 11.0); // X: [-5.55, +3.05], Z: [-6.5, +4.5]
+    // East block (儿童房 + 客卫 + 厨房)
+    addSlab(4.25, -0.9, 2.75, 9.1);  // X: [+2.88, +5.62], Z: [-5.45, +3.65]
+    // Southeast Utility Balcony (生活阳台)
+    addSlab(4.45, 4.9, 2.1, 2.7);    // X: [+3.4, +5.5], Z: [+3.55, +6.25]
+    // Entryway extension (玄关)
+    addSlab(2.15, 4.9, 2.6, 1.4);    // X: [+0.85, +3.45], Z: [+4.2, +5.6]
+
+    // Helper for Xiaomi-style frosted acrylic crystal walls with crisp true-thickness single top rail & slim corners
+    const wallH = 2.42;
+    const placedCorners = new Set();
+    const addCornerRib = (cx, cz, h) => {
+      const key = `${Math.round(cx * 20)},${Math.round(cz * 20)},${Math.round(h * 10)}`;
+      if (placedCorners.has(key)) return;
+      placedCorners.add(key);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.026, h, 0.026), this._matWallCorner);
+      rib.position.set(cx, h / 2, cz);
+      rib.renderOrder = 3;
+      this.homeGroup.add(rib);
+    };
+
+    const addWall = (x1, z1, x2, z2, h = wallH) => {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+      const mx = (x1 + x2) / 2;
+      const mz = (z1 + z2) / 2;
+      const ry = -Math.atan2(dz, dx);
+
+      // Single translucent frosted-acrylic glass sheet
+      const geo = new THREE.PlaneGeometry(len, h);
+      const mesh = new THREE.Mesh(geo, this._matWallGlass);
+      mesh.position.set(mx, h / 2, mz);
+      mesh.rotation.y = ry;
+      mesh.renderOrder = 2;
+      this.homeGroup.add(mesh);
+
+      // Crisp ~2.5px luminous single-line top bezel rail (smooth anti-aliased 3D bar, never 1px jagged wireframe!)
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.032, 0.036, 0.036), this._matWallRim);
+      topRail.position.set(mx, h, mz);
+      topRail.rotation.y = ry;
+      topRail.renderOrder = 3;
+      this.homeGroup.add(topRail);
+
+      // Subtle floor-anchoring glass base edge
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.022, 0.022), this._matWallCorner);
+      botRail.position.set(mx, 0.012, mz);
+      botRail.rotation.y = ry;
+      botRail.renderOrder = 3;
+      this.homeGroup.add(botRail);
+
+      // Deduplicated slim vertical corner ribs
+      addCornerRib(x1, z1, h);
+      addCornerRib(x2, z2, h);
+    };
+
+    // Helper for translucent wave curtains + delicate architectural window mullions (Xiaomi reference style)
+    const addWindowCurtain = (x1, z1, x2, z2, insetX = 0.08, insetZ = 0) => {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const ry = -Math.atan2(dz, dx);
+      const mx = (x1 + x2) / 2;
+      const mz = (z1 + z2) / 2;
+
+      // Delicate slim window frame & central mullion on the glass wall
+      const frameGroup = new THREE.Group();
+      frameGroup.position.set(mx, 1.18, mz);
+      frameGroup.rotation.y = ry;
+      const mullionMat = this._matWindowFrame;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.024, 0.024), mullionMat);
+      topBar.position.y = 0.96;
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.024, 0.024), mullionMat);
+      botBar.position.y = -0.96;
+      frameGroup.add(topBar, botBar);
+      for (const frac of [-0.5, 0, 0.5]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.94, 0.024), mullionMat);
+        post.position.x = len * frac;
+        frameGroup.add(post);
+      }
+      this.homeGroup.add(frameGroup);
+
+      // Two gracefully parted translucent wave curtain panels on left & right of window
+      const panelLen = len * 0.28;
+      for (const side of [-1, 1]) {
+        const cGeo = createWaveCurtainGeo(panelLen, 2.22, 0.045, Math.max(4, Math.round(panelLen * 5)));
+        const curtain = new THREE.Mesh(cGeo, this._matCurtain);
+        const offsetAlong = side * (len * 0.5 - panelLen * 0.5);
+        const ux = dx / len;
+        const uz = dz / len;
+        curtain.position.set(
+          mx + ux * offsetAlong + insetX,
+          1.12,
+          mz + uz * offsetAlong + insetZ
+        );
+        curtain.rotation.y = ry;
+        curtain.renderOrder = 2;
+        this.homeGroup.add(curtain);
+      }
+    };
+
+    // 2. Exterior Perimeter Frosted Glass Walls (matching CAD outline!)
+    addWall(-5.55, -6.5, 1.45, -6.5);  // North wall (主卧 + 主卫)
+    addWall(1.45, -6.5, 1.45, -5.45);  // Step down to 儿童房
+    addWall(1.45, -5.45, 5.55, -5.45); // North wall (儿童房)
+    addWall(5.55, -5.45, 5.55, 3.65);  // East wall (儿童房 + 客卫 + 厨房)
+    addWall(5.55, 3.65, 5.5, 6.25);    // East wall (生活阳台)
+    addWall(5.5, 6.25, 3.4, 6.25);     // South wall (生活阳台)
+    addWall(3.4, 6.25, 3.4, 5.55);
+    addWall(3.4, 5.55, 0.85, 5.55);    // Entry foyer south
+    addWall(0.85, 5.55, 0.85, 4.5);
+    addWall(0.85, 4.5, -5.55, 4.5);    // South wall (客厅 TV wall)
+    addWall(-5.55, 4.5, -5.55, -6.5);  // West wall (客厅 + 书房 + 主卧 bay windows)
+
+    // Window curtains + luminous floor daylight/moonlight shafts (iconic Xiaomi detail!)
+    const addWindowBeam = (x, z, w, d) => {
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(w, d), this._matWindowBeam);
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(x, 0.042, z);
+      beam.renderOrder = 4;
+      this.homeGroup.add(beam);
+    };
+    addWindowCurtain(-5.48, -6.0, -5.48, -3.4, 0.14, 0);  // 主卧西窗
+    addWindowBeam(-4.35, -4.75, 2.3, 2.6);
+    addWindowCurtain(-5.48, -2.3, -5.48, -0.4, 0.14, 0);  // 书房西窗
+    addWindowBeam(-4.55, -1.35, 1.9, 1.8);
+    addWindowCurtain(-5.48, 0.7, -5.48, 3.8, 0.14, 0);    // 客厅落地窗
+    addWindowBeam(-4.2, 2.25, 2.6, 3.2);
+    addWindowCurtain(5.48, -4.9, 5.48, -2.3, -0.14, 0);   // 儿童房东窗
+    addWindowBeam(4.35, -3.6, 2.2, 2.6);
+
+    // 3. Interior Partition Glass Walls
+    addWall(-5.55, -2.8, -1.5, -2.8);  // 主卧 / 书房
+    addWall(-5.55, 0.1, -0.7, 0.1);    // 书房 / 客厅
+    addWall(-1.5, -6.5, -1.5, -1.6);   // 主卧+衣帽间西墙
+    addWall(1.45, -5.45, 1.45, -1.6);  // 衣帽间 / 儿童房
+    addWall(-1.5, -4.4, 1.45, -4.4, 2.2); // 主卫南墙
+    addWall(1.45, -1.6, 5.55, -1.6);   // 儿童房 / 客卫
+    addWall(1.45, 0.25, 5.55, 0.25);   // 客卫 / 厨房
+    addWall(3.15, 3.65, 5.55, 3.65);   // 厨房 / 阳台
+    addWall(-0.1, 3.65, 3.15, 3.65, 2.1); // 玄关隔断
+
+    // -----------------------------------------------------------------------
+    // Sculptural Rounded-Porcelain Furniture Library (Xiaomi Smart Home Style)
+    // -----------------------------------------------------------------------
+    const addMesh = (geo, x, y, z, mat = this._matFurn, ry = 0, parent = this.homeGroup) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.y = ry;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    const addRounded = (w, h, d, x, y, z, mat = this._matFurn, r = 0.08, bevel = 0.025, ry = 0, parent = this.homeGroup) =>
+      addMesh(createRoundedBoxGeo(w, h, d, r, bevel), x, y, z, mat, ry, parent);
+
+    // Iconic Xiaomi rounded wall-mounted AC indoor unit with live luminous cold/warm breeze waves!
+    const addWallAC = (roomId, x, y, z, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.y = ry;
+      addRounded(0.86, 0.26, 0.20, 0, 0, 0, this._matFurn, 0.07, 0.03, 0, g);
+      // Dark air outlet louver slot along lower front edge
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.035, 0.03), this._matDarkAccent);
+      vent.position.set(0, -0.075, 0.095);
+      g.add(vent);
+
+      // Luminous glowing vent lip (icy cyan for cooling, warm coral for heating)
+      const glowVentMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const glowVent = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.032, 0.04), glowVentMat);
+      glowVent.position.set(0, -0.09, 0.105);
+      glowVent.renderOrder = 6;
+      g.add(glowVent);
+
+      // Volumetric curved breeze plume sheet billowing down-and-out from AC louver
+      const breezeGroup = new THREE.Group();
+      breezeGroup.position.set(0, -0.09, 0.09);
+      breezeGroup.visible = false;
+
+      const plumeMat = new THREE.MeshBasicMaterial({
+        map: this._acBreezeTex,
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const plumeMesh = new THREE.Mesh(createCurvedAirflowGeo(0.76, 1.25, 0.72), plumeMat);
+      plumeMesh.renderOrder = 6;
+      breezeGroup.add(plumeMesh);
+
+      // 3 animated flowing breeze wave arcs gliding continuously out from the AC!
+      const waves = [];
+      const waveGeo = createCurvedAirflowGeo(0.72, 0.42, 0.18);
+      for (let i = 0; i < 3; i++) {
+        const wMat = new THREE.MeshBasicMaterial({
+          map: this._acBreezeTex,
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const wMesh = new THREE.Mesh(waveGeo, wMat);
+        wMesh.renderOrder = 7;
+        wMesh.userData = { phase: i / 3 };
+        breezeGroup.add(wMesh);
+        waves.push(wMesh);
+      }
+
+      // Soft local cyan/warm PointLight washing the glass wall & room right beneath the AC
+      const acLight = new THREE.PointLight(0x38bdf8, 0, 3.8, 1.5);
+      acLight.position.set(0, -0.35, 0.45);
+      breezeGroup.add(acLight);
+
+      g.add(breezeGroup);
+      this.homeGroup.add(g);
+      this._acUnits[roomId] = {
+        group: breezeGroup,
+        glowVentMat,
+        plumeMat,
+        waves,
+        acLight,
+        active: false,
+        isHeat: false,
+      };
+    };
+
+    // Iconic Xiaomi round robot vacuum with LiDAR turret
+    const addRobotVacuum = (x, z) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const body = addMesh(new THREE.CylinderGeometry(0.18, 0.18, 0.075, 24), 0, 0.038, 0, this._matFurn, 0, g);
+      body.castShadow = true;
+      addMesh(new THREE.CylinderGeometry(0.055, 0.06, 0.035, 18), 0.02, 0.088, 0, this._matFurnAccent, 0, g);
+      const dock = addRounded(0.24, 0.12, 0.10, -0.18, 0.06, 0, this._matFurnAccent, 0.03, 0.015, 0, g);
+      dock.castShadow = true;
+      this.homeGroup.add(g);
+    };
+
+    // Plush sculptural bed with beveled headboard, layered folded duvet, plump pillows & nightstands
+    const addBed = (cx, cz, w, d) => {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      // Soft bed frame plinth
+      addRounded(w + 0.14, 0.20, d + 0.12, 0, 0.10, 0, this._matFurnAccent, 0.10, 0.025, 0, g);
+      // Padded rounded headboard
+      addRounded(w + 0.18, 0.96, 0.15, 0, 0.48, -d / 2 - 0.04, this._matFurnAccent, 0.08, 0.035, 0, g);
+      // Plush mattress
+      addRounded(w, 0.22, d, 0, 0.27, 0.02, this._matFurn, 0.10, 0.04, 0, g);
+      // Quilted folded duvet + softly raised folded top lip
+      addRounded(w + 0.04, 0.09, d * 0.62, 0, 0.39, d * 0.18, this._matFurn, 0.09, 0.032, 0, g);
+      addRounded(w + 0.05, 0.07, 0.22, 0, 0.425, -d * 0.11, this._matFurnAccent, 0.06, 0.025, 0, g);
+      // Two plump rectangular pillows with softly pinched corners (authentic bed pillows, NOT oval!)
+      const pillowGeo = createPillowGeo(w * 0.40, 0.14, 0.42);
+      for (const sx of [-1, 1]) {
+        const p = new THREE.Mesh(pillowGeo, this._matFurn);
+        p.position.set(sx * w * 0.24, 0.43, -d / 2 + 0.34);
+        p.rotation.x = 0.22;
+        p.castShadow = true;
+        p.receiveShadow = true;
+        g.add(p);
+      }
+      // Sculpted rounded nightstands + tiny cylinder bedside lamps
+      for (const sx of [-1, 1]) {
+        const nx = sx * (w / 2 + 0.35);
+        const nz = -d / 2 + 0.24;
+        addRounded(0.44, 0.42, 0.40, nx, 0.21, nz, this._matFurnAccent, 0.07, 0.025, 0, g);
+        addMesh(new THREE.CylinderGeometry(0.06, 0.075, 0.16, 16), nx, 0.50, nz, this._matFurn, 0, g);
+      }
+      this.homeGroup.add(g);
+    };
+
+    // Sculptural multi-cushion sofa (armrests + distinct puffy seat cushions + reclined back cushions + throw pillows)
+    const addSofa = (cx, cz, w, d, seats = 3, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      g.rotation.y = ry;
+      // Low beveled base deck
+      addRounded(w, 0.18, d, 0, 0.11, 0, this._matFurnAccent, 0.08, 0.025, 0, g);
+      // Rounded armrests L & R
+      const armW = 0.20;
+      for (const sx of [-1, 1]) {
+        addRounded(armW, 0.54, d, sx * (w / 2 - armW / 2), 0.30, 0, this._matFurn, 0.08, 0.035, 0, g);
+      }
+      // Back frame shell
+      addRounded(w - armW * 1.4, 0.62, 0.16, 0, 0.38, -d / 2 + 0.09, this._matFurnAccent, 0.07, 0.03, 0, g);
+      // Individual puffy seat & backrest cushions
+      const innerW = w - armW * 2 - 0.04;
+      const cw = innerW / seats;
+      for (let i = 0; i < seats; i++) {
+        const x = -innerW / 2 + cw * (i + 0.5);
+        addRounded(cw - 0.03, 0.18, d - 0.16, x, 0.28, 0.06, this._matFurn, 0.08, 0.04, 0, g);
+        const back = addRounded(cw - 0.04, 0.38, 0.19, x, 0.53, -d / 2 + 0.23, this._matFurn, 0.08, 0.045, 0, g);
+        back.rotation.x = -0.14;
+      }
+      // Cozy corner throw pillows
+      for (const sx of [-1, 1]) {
+        const tp = addRounded(0.26, 0.24, 0.11, sx * (innerW / 2 - 0.18), 0.48, -d / 2 + 0.36, this._matFurnAccent, 0.06, 0.035, sx * -0.35, g);
+        tp.rotation.x = -0.22;
+      }
+      this.homeGroup.add(g);
+    };
+
+    // Sculptural rounded lounge armchair
+    const addArmchair = (cx, cz, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      g.rotation.y = ry;
+      addRounded(0.72, 0.22, 0.70, 0, 0.20, 0.02, this._matFurn, 0.16, 0.045, 0, g);
+      const back = addRounded(0.68, 0.44, 0.18, 0, 0.48, -0.24, this._matFurnAccent, 0.12, 0.045, 0, g);
+      back.rotation.x = -0.16;
+      for (const sx of [-1, 1]) {
+        addRounded(0.14, 0.34, 0.62, sx * 0.30, 0.35, -0.02, this._matFurn, 0.06, 0.03, 0, g);
+      }
+      this.homeGroup.add(g);
+    };
+
+    // Curved minimalist chair (dining / study) with 4 slender legs & curved shell back
+    const addChair = (cx, cz, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      g.rotation.y = ry;
+      addRounded(0.44, 0.06, 0.42, 0, 0.42, 0, this._matFurn, 0.10, 0.02, 0, g);
+      const back = addRounded(0.42, 0.34, 0.06, 0, 0.62, -0.18, this._matFurnAccent, 0.08, 0.02, 0, g);
+      back.rotation.x = -0.12;
+      const legGeo = new THREE.CylinderGeometry(0.018, 0.014, 0.40, 10);
+      for (const [lx, lz] of [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]]) {
+        addMesh(legGeo, lx, 0.20, lz, this._matFurnAccent, 0, g);
+      }
+      this.homeGroup.add(g);
+    };
+
+    // Sculptural desk with slender legs & optional slim floating monitors
+    const addDesk = (cx, cz, w, d, monitorOffsets = []) => {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      addRounded(w, 0.055, d, 0, 0.72, 0, this._matFurn, 0.07, 0.018, 0, g);
+      const legGeo = new THREE.CylinderGeometry(0.024, 0.018, 0.70, 10);
+      for (const [lx, lz] of [
+        [-w / 2 + 0.09, -d / 2 + 0.09],
+        [w / 2 - 0.09, -d / 2 + 0.09],
+        [-w / 2 + 0.09, d / 2 - 0.09],
+        [w / 2 - 0.09, d / 2 - 0.09],
+      ]) {
+        addMesh(legGeo, lx, 0.35, lz, this._matFurnAccent, 0, g);
+      }
+      for (const ox of monitorOffsets) {
+        addRounded(0.62, 0.36, 0.032, ox, 1.00, -d * 0.22, this._matDarkAccent, 0.03, 0.008, 0, g);
+        addMesh(new THREE.CylinderGeometry(0.02, 0.025, 0.14, 10), ox, 0.80, -d * 0.24, this._matFurnAccent, 0, g);
+        addRounded(0.20, 0.02, 0.12, ox, 0.75, -d * 0.22, this._matFurnAccent, 0.04, 0.006, 0, g);
+      }
+      this.homeGroup.add(g);
+    };
+
+    // Iconic Xiaomi Mijia rounded-square air purifier tower with circular top grille + front OLED + rising rings
+    const addPurifierTower = (roomId, x, z, isTall = false) => {
+      const h = isTall ? 0.80 : 0.64;
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const body = addRounded(0.29, h, 0.29, 0, h / 2, 0, this._matFurn, 0.08, 0.028, 0, g);
+      // Recessed circular dark fan grille on top
+      const grille = addMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.015, 22), 0, h + 0.005, 0, this._matDarkAccent, 0, g);
+      grille.castShadow = false;
+      // Signature circular Mijia OLED screen dot on upper front face
+      const oled = new THREE.Mesh(new THREE.CircleGeometry(0.038, 18), this._matDarkAccent);
+      oled.position.set(0, h * 0.72, 0.148);
+      g.add(oled);
+      this.homeGroup.add(g);
+
+      // Soft glowing emerald/amber air plume rising from top vent (Xiaomi "Excellent air" effect)
+      const plumeMat = new THREE.MeshBasicMaterial({
+        map: this._wallGlowTexture,
+        color: 0x17cea9,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const plume = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.11, 0.56, 20, 1, true), plumeMat);
+      plume.position.set(x, h + 0.30, z);
+      plume.renderOrder = 3;
+      this.homeGroup.add(plume);
+
+      // 3 animated rising airflow rings
+      const rings = [];
+      for (let i = 0; i < 3; i++) {
+        const ringGeo = new THREE.RingGeometry(0.13, 0.20, 28);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x17cea9,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(x, h + 0.15, z);
+        ring.userData = { baseY: h + 0.12, phase: i / 3 };
+        this.homeGroup.add(ring);
+        rings.push(ring);
+      }
+      this._purifierRings[roomId] = { body, rings, plumeMat };
+    };
+
+    // Sculptural porcelain toilet (curved cistern + rounded bowl + lid)
+    const addToilet = (x, z, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      addRounded(0.38, 0.68, 0.18, 0, 0.34, -0.22, this._matFurn, 0.06, 0.025, 0, g);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.38, 22), this._matFurn);
+      bowl.scale.set(1.0, 1.0, 1.25);
+      bowl.position.set(0, 0.19, 0.06);
+      bowl.castShadow = true;
+      bowl.receiveShadow = true;
+      g.add(bowl);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 22), this._matFurnAccent);
+      lid.scale.set(1.0, 1.0, 1.25);
+      lid.position.set(0, 0.40, 0.06);
+      g.add(lid);
+      this.homeGroup.add(g);
+    };
+
+    // Sculptural bathroom vanity with oval basin + arched chrome faucet
+    const addVanity = (x, z, w, d, ry = 0) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      addRounded(w, 0.66, d, 0, 0.39, 0, this._matFurn, 0.06, 0.025, 0, g);
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.08, 22), this._matFurnAccent);
+      basin.scale.set(1.25, 1, 0.9);
+      basin.position.set(0, 0.74, 0.02);
+      g.add(basin);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.72, -d * 0.34),
+        new THREE.Vector3(0, 0.90, -d * 0.32),
+        new THREE.Vector3(0, 0.93, -d * 0.16),
+        new THREE.Vector3(0, 0.87, -d * 0.10),
+      ]);
+      const faucet = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.014, 8, false), this._matDarkAccent);
+      g.add(faucet);
+      this.homeGroup.add(g);
+    };
+
+    // --- 主卧 Furniture ---
+    addBed(-3.4, -5.25, 1.9, 2.1);
+    addRounded(1.42, 0.34, 0.42, -3.4, 0.17, -3.82, this._matFurnAccent, 0.12, 0.035); // rounded bed bench
+    addPurifierTower("主卧", -4.92, -3.55, false);
+    addWallAC("主卧", -3.4, 1.98, -6.34, 0);
+
+    // 主卫 + 衣帽间
+    addVanity(0.0, -4.75, 1.15, 0.48, 0);
+    addToilet(-0.85, -5.9, 0);
+    addRounded(0.54, 1.95, 2.35, -1.16, 0.98, -3.0, this._matFurnAccent, 0.05, 0.02); // closet L
+    addRounded(0.54, 1.95, 2.35, 1.06, 0.98, -3.0, this._matFurnAccent, 0.05, 0.02);  // closet R
+
+    // --- 儿童房 Furniture ---
+    addBed(3.55, -4.2, 1.65, 2.0);
+    addRounded(0.54, 1.95, 3.1, 1.82, 0.98, -3.55, this._matFurnAccent, 0.05, 0.02); // wardrobe
+    addDesk(3.85, -2.05, 1.35, 0.60, []);
+    addChair(3.65, -2.62, 0);
+    addPurifierTower("儿童房", 2.45, -2.35, true);
+    addWallAC("儿童房", 3.55, 1.98, -5.28, 0);
+
+    // --- 书房 Furniture ---
+    addDesk(-3.4, -2.38, 3.45, 0.66, [-0.8, 0.8]);
+    addChair(-4.2, -1.78, Math.PI);
+    addChair(-2.6, -1.78, Math.PI);
+    addSofa(-3.2, -0.45, 2.05, 0.84, 2, Math.PI);
+    addPurifierTower("书房", -4.95, -1.25, false);
+    addWallAC("书房", -3.4, 1.98, -2.64, 0);
+
+    // --- 客厅 Furniture (Hero Room!) ---
+    // Soft pill-cornered woven area rug (clears slab cleanly without Z-fighting!)
+    const rug = addRounded(3.7, 0.016, 3.2, -3.0, 0.013, 2.28, this._matRug, 0.35, 0.005);
+    rug.castShadow = false;
+    // Multi-cushion sculptural sofa (matches Xiaomi reference centerpiece!)
+    addSofa(-2.95, 0.88, 3.2, 0.96, 3, 0);
+    // Sculptural pill-shaped / rounded ottoman coffee table (iconic reference shape!)
+    addRounded(1.22, 0.34, 0.78, -3.02, 0.17, 2.26, this._matFurn, 0.34, 0.045);
+    // Subtle decorative tray & cup on coffee table
+    addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20), -2.85, 0.35, 2.22, this._matFurnAccent);
+    // Sculptural lounge armchairs
+    addArmchair(-4.35, 3.02, 0.68);
+    addArmchair(-1.58, 2.24, -Math.PI / 2);
+    // Floating beveled TV console & ultra-slim framed TV
+    addRounded(3.35, 0.38, 0.44, -3.0, 0.21, 4.14, this._matFurnAccent, 0.07, 0.028);
+    addRounded(1.62, 0.90, 0.045, -3.0, 0.96, 4.24, this._matDarkAccent, 0.03, 0.01);
+    addWallAC("客厅", -2.95, 1.98, 0.26, 0);
+    addRobotVacuum(-0.35, 0.65);
+
+    // --- 餐厅 & 厨房 & 客卫 ---
+    // Rounded-corner dining table + sculptural island counter
+    addRounded(1.65, 0.06, 0.92, 0.68, 0.72, 2.0, this._matFurn, 0.14, 0.02);
+    const dLegGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.70, 12);
+    for (const [lx, lz] of [[0.02, 1.66], [1.34, 1.66], [0.02, 2.34], [1.34, 2.34]]) {
+      addMesh(dLegGeo, lx, 0.35, lz, this._matFurnAccent);
+    }
+    addRounded(1.25, 0.84, 0.92, 2.12, 0.42, 2.0, this._matFurn, 0.08, 0.028); // island
+    for (const cx of [0.32, 1.02]) {
+      addChair(cx, 1.28, 0);
+      addChair(cx, 2.72, Math.PI);
+    }
+    // Minimalist ceramic planter & sculpted botanical greenery on island
+    addMesh(new THREE.CylinderGeometry(0.15, 0.11, 0.24, 20), 2.28, 0.95, 2.0, this._matFurnAccent);
+    const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.27, 2), this._matPlant);
+    foliage.position.set(2.28, 1.24, 2.0);
+    foliage.castShadow = true;
+    this.homeGroup.add(foliage);
+
+    // Kitchen beveled L-counter + dual-ring induction cooktop + recessed sink & arched faucet
+    addRounded(0.66, 0.86, 3.05, 5.10, 0.43, 1.95, this._matFurn, 0.06, 0.025);
+    addRounded(2.05, 0.86, 0.66, 4.30, 0.43, 3.22, this._matFurn, 0.06, 0.025);
+    addRounded(0.64, 0.024, 0.44, 4.32, 0.87, 3.22, this._matDarkAccent, 0.04, 0.008); // cooktop glass
+    for (const bx of [4.16, 4.48]) {
+      const burner = new THREE.Mesh(new THREE.RingGeometry(0.065, 0.09, 20), this._matFurn);
+      burner.rotation.x = -Math.PI / 2;
+      burner.position.set(bx, 0.885, 3.22);
+      this.homeGroup.add(burner);
+    }
+    // Kitchen sink basin + curved gooseneck faucet
+    addRounded(0.46, 0.03, 0.54, 5.08, 0.865, 1.55, this._matFurnAccent, 0.06, 0.01);
+    const kCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(5.32, 0.86, 1.55),
+      new THREE.Vector3(5.30, 1.12, 1.55),
+      new THREE.Vector3(5.16, 1.16, 1.55),
+      new THREE.Vector3(5.10, 1.08, 1.55),
+    ]);
+    this.homeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(kCurve, 12, 0.015, 8, false), this._matDarkAccent));
+
+    // Guest Bath
+    addVanity(2.55, -0.08, 1.35, 0.46, Math.PI);
+    addToilet(3.92, -0.35, Math.PI);
+
+    // 4. Build Real 3D Light Fixtures (PointLight + Emissive Shade + Soft Floor Light Pool!)
+    this._buildLightFixtures();
+
+    // 5. Build Floor-Heating Warm Thermal Glow Planes + Real 6-Loop CAD Spiral PEX Pipes + Invisible Room Hit Zones
+    this._buildRoomZones();
+    this._buildHeatingPipes();
+  }
+
+  _buildLightFixtures() {
+    // Tall RGB Floor Lamp in Living Room
+    const buildFixture = (kind, spec) => {
+      const group = new THREE.Group();
+      const [x, y, z] = spec.pos;
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffb347,
+        emissiveIntensity: 0,
+        roughness: 0.25,
+      });
+
+      if (kind === "floor") {
+        // Weighted circular base + slender pole + glowing opal globe
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.035, 22), this._matFurnAccent);
+        base.position.set(x, 0.02, z);
+        group.add(base);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.48, 12), this._matFurnAccent);
+        pole.position.set(x, 0.76, z);
+        group.add(pole);
+        const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 18), bulbMat);
+        shade.position.set(x, y, z);
+        group.add(shade);
+      } else if (kind === "desk") {
+        // Minimalist Yeelight desk lamp
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.04, 16), this._matFurn);
+        base.position.set(x, 0.76, z);
+        group.add(base);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 10), this._matFurn);
+        stem.position.set(x, 0.95, z);
+        group.add(stem);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.07), bulbMat);
+        bar.position.set(x - 0.08, y, z);
+        group.add(bar);
+      } else if (kind === "ceiling") {
+        // Magnetic track light bar suspended cleanly at wall-top height
+        const track = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.05, 0.07), bulbMat);
+        track.position.set(x, y, z);
+        group.add(track);
+      } else if (kind === "spot") {
+        for (const ox of [-0.9, 0, 0.9]) {
+          const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.09, 14), bulbMat);
+          spot.position.set(x + ox, y, z);
+          group.add(spot);
+        }
+      }
+
+      const pointLight = new THREE.PointLight(0xffcb80, 0, spec.distance, 1.5);
+      pointLight.position.set(x, Math.max(0.9, y - 0.15), z);
+      group.add(pointLight);
+
+      const poolMat = new THREE.MeshBasicMaterial({
+        map: this._glowTexture,
+        color: 0xffcb80,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -5,
+      });
+      const pool = new THREE.Mesh(
+        new THREE.PlaneGeometry(spec.poolRadius * 2, spec.poolRadius * 2),
+        poolMat
+      );
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(...spec.floorPos);
+      pool.renderOrder = 5;
+      group.add(pool);
+
+      this.homeGroup.add(group);
+      this._fixtureNodes[kind] = { spec, group, bulbMat, pointLight, poolMat };
+    };
+
+    for (const [kind, spec] of Object.entries(FIXTURE_3D_SPECS)) {
+      buildFixture(kind, spec);
+    }
+  }
+
+  _buildRoomZones() {
+    const wallH = 2.42;
+    for (const room of Object.values(ROOM_3D_CONFIG)) {
+      const b = room.heatBounds;
+      // Soft floor-heating glow sheet
+      const heatMat = new THREE.MeshBasicMaterial({
+        map: this._glowTexture,
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+        polygonOffsetUnits: -6,
+      });
+      const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(b.w * 1.05, b.d * 1.05), heatMat);
+      heatMesh.rotation.x = -Math.PI / 2;
+      heatMesh.position.set(b.x, 0.062, b.z);
+      heatMesh.renderOrder = 6;
+      this.homeGroup.add(heatMesh);
+      this._heatMeshes[room.id] = { mesh: heatMesh, mat: heatMat, active: false };
+
+      // Lit-Room Glowing Crystal-Lantern Enclosure (Xiaomi warm-lit room cube!)
+      if (room.litBox) {
+        const { x1, x2, z1, z2, openSides = [] } = room.litBox;
+        const isOpen = (side) => openSides.includes(side);
+        const w = x2 - x1;
+        const d = z2 - z1;
+        const cx = (x1 + x2) / 2;
+        const cz = (z1 + z2) / 2;
+
+        const lanternGroup = new THREE.Group();
+        lanternGroup.visible = false;
+
+        // 1. Glowing frosted-glass walls (bottom-up warm amber gradient on real walls)
+        const wallGlowMat = new THREE.MeshBasicMaterial({
+          map: this._wallGlowTexture,
+          color: 0xffc86b,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const addGlowPlane = (len, px, pz, ry) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(len, wallH), wallGlowMat);
+          m.position.set(px, wallH / 2, pz);
+          m.rotation.y = ry;
+          m.renderOrder = 6;
+          lanternGroup.add(m);
+        };
+        if (!isOpen("north")) addGlowPlane(w, cx, z1 - 0.025, 0);
+        if (!isOpen("south")) addGlowPlane(w, cx, z2 + 0.025, 0);
+        if (!isOpen("west")) addGlowPlane(d, x1 - 0.025, cz, Math.PI / 2);
+        if (!isOpen("east")) addGlowPlane(d, x2 + 0.025, cz, Math.PI / 2);
+
+        // 2. Crisp true-thickness glowing golden top bezel rails & slim vertical corner glow ribs!
+        const rimMat = new THREE.MeshBasicMaterial({
+          color: 0xffd778,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        });
+        const yTop = wallH + 0.008;
+        const addLitRail = (len, px, pz, ry) => {
+          const rMesh = new THREE.Mesh(new THREE.BoxGeometry(len + 0.048, 0.048, 0.048), rimMat);
+          rMesh.position.set(px, yTop, pz);
+          rMesh.rotation.y = ry;
+          rMesh.renderOrder = 5;
+          lanternGroup.add(rMesh);
+        };
+        if (!isOpen("north")) addLitRail(w, cx, z1, 0);
+        if (!isOpen("south")) addLitRail(w, cx, z2, 0);
+        if (!isOpen("west")) addLitRail(d, x1, cz, Math.PI / 2);
+        if (!isOpen("east")) addLitRail(d, x2, cz, Math.PI / 2);
+
+        const addLitCorner = (px, pz) => {
+          const cMesh = new THREE.Mesh(new THREE.BoxGeometry(0.032, wallH, 0.032), rimMat);
+          cMesh.position.set(px, wallH / 2, pz);
+          cMesh.renderOrder = 5;
+          lanternGroup.add(cMesh);
+        };
+        if (!isOpen("north") && !isOpen("west")) addLitCorner(x1, z1);
+        if (!isOpen("north") && !isOpen("east")) addLitCorner(x2, z1);
+        if (!isOpen("south") && !isOpen("east")) addLitCorner(x2, z2);
+        if (!isOpen("south") && !isOpen("west")) addLitCorner(x1, z2);
+
+        // 3. Soft full-room interior floor wash (warm glow hugging all 4 walls)
+        const floorMat = new THREE.MeshBasicMaterial({
+          map: this._roomFloorTexture,
+          color: 0xffd794,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+        });
+        const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.set(cx, 0.048, cz);
+        floorMesh.renderOrder = 4;
+        lanternGroup.add(floorMesh);
+
+        // 4. Warm interior room fill light bathing all furniture inside the lit room
+        const fillLight = new THREE.PointLight(0xffd28a, 0, Math.max(w, d) * 1.65, 1.4);
+        fillLight.position.set(cx, 1.85, cz);
+        lanternGroup.add(fillLight);
+
+        this.homeGroup.add(lanternGroup);
+        this._roomLitBoxes[room.id] = {
+          group: lanternGroup,
+          wallGlowMat,
+          rimMat,
+          floorMat,
+          fillLight,
+        };
+      }
+
+      // Invisible raycast plane for direct room clicking in 3D space!
+      const hitMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(b.w, b.d),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.rotation.x = -Math.PI / 2;
+      hitMesh.position.set(b.x, 0.12, b.z);
+      hitMesh.userData = { roomId: room.id };
+      this.homeGroup.add(hitMesh);
+      this._roomHitMeshes.push(hitMesh);
+    }
+  }
+
+  // Exact 6-Loop Orthogonal CAD Radiant Floor-Heating PEX Pipe Network (refined De20 slim dense coils!)
+  _buildHeatingPipes() {
+    const yPipe = 0.045;
+    const mfX = 3.25;
+    const mfZ = -1.62;
+
+    // Strict 90-degree Manhattan orthogonal concentric spiral coil (规整回字形密排盘管)
+    const makeOrthogonalSpiral = (x1, z1, x2, z2, step = 0.24, leadPts = []) => {
+      const pts = [];
+      const push = (x, z) => {
+        const last = pts[pts.length - 1];
+        if (last && Math.abs(last.x - x) < 0.005 && Math.abs(last.z - z) < 0.005) return;
+        pts.push(new THREE.Vector3(x, yPipe, z));
+      };
+      for (const [x, z] of leadPts) push(x, z);
+
+      let l = x1;
+      let r = x2;
+      let t = z1;
+      let b = z2;
+      let first = true;
+      let guard = 0;
+      while (r - l >= step * 1.1 && b - t >= step * 1.1 && guard < 12) {
+        if (first) {
+          const prev = pts[pts.length - 1];
+          if (prev && Math.abs(prev.x - l) > 0.01 && Math.abs(prev.z - t) > 0.01) {
+            push(prev.x, t);
+          }
+          push(l, t);
+          first = false;
+        } else {
+          // Strict vertical step up from previous bottom-left before turning right
+          push(l, t);
+        }
+        push(r, t);
+        push(r, b);
+        const nextL = l + step;
+        if (r - nextL < step * 0.8 || b - (t + step) < step * 0.8) {
+          push(l + step * 0.5, b);
+          break;
+        }
+        push(nextL, b);
+        l = nextL;
+        t += step;
+        r -= step;
+        b -= step;
+        guard += 1;
+      }
+      return pts;
+    };
+
+    // Crisp orthogonal PEX pipe with tight 0.055m architectural corner fillets (zero sloppy curves!)
+    const createPipeTube = (rawPts, radius = 0.011) => {
+      const path = new THREE.CurvePath();
+      const verts = [];
+      for (let i = 0; i < rawPts.length; i++) {
+        const prev = rawPts[i - 1];
+        const curr = rawPts[i];
+        const next = rawPts[i + 1];
+        if (!prev || !next) {
+          verts.push({ type: "pt", p: curr.clone() });
+          continue;
+        }
+        const v1 = prev.clone().sub(curr);
+        const v2 = next.clone().sub(curr);
+        const len1 = v1.length();
+        const len2 = v2.length();
+        const cut = Math.min(0.055, len1 * 0.35, len2 * 0.35);
+        if (cut > 0.008) {
+          const pA = curr.clone().add(v1.normalize().multiplyScalar(cut));
+          const pB = curr.clone().add(v2.normalize().multiplyScalar(cut));
+          verts.push({ type: "corner", pA, ctrl: curr.clone(), pB });
+        } else {
+          verts.push({ type: "pt", p: curr.clone() });
+        }
+      }
+
+      let cursor = verts[0]?.p || rawPts[0];
+      for (let i = 1; i < verts.length; i++) {
+        const item = verts[i];
+        if (item.type === "pt") {
+          if (cursor.distanceTo(item.p) > 0.003) {
+            path.add(new THREE.LineCurve3(cursor.clone(), item.p.clone()));
+          }
+          cursor = item.p;
+        } else {
+          if (cursor.distanceTo(item.pA) > 0.003) {
+            path.add(new THREE.LineCurve3(cursor.clone(), item.pA.clone()));
+          }
+          path.add(new THREE.QuadraticBezierCurve3(item.pA.clone(), item.ctrl.clone(), item.pB.clone()));
+          cursor = item.pB;
+        }
+      }
+      const segs = Math.min(420, Math.max(80, rawPts.length * 6));
+      return new THREE.TubeGeometry(path, segs, radius, 5, false);
+    };
+
+    const addRoomPipes = (roomId, loops) => {
+      const group = new THREE.Group();
+      group.visible = false;
+      // Delicate slim De20 pipe (understated translucent architectural blueprint feel!)
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x60a5fa,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      });
+      // Whisper-subtle X-Ray pass so dense coils read uniformly behind frosted glass & under beds
+      const xrayMat = new THREE.MeshBasicMaterial({
+        color: 0xff8c38,
+        transparent: true,
+        opacity: 0.20,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xff7020,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+      for (const pts of loops) {
+        const coreGeo = createPipeTube(pts, 0.0115);
+        const core = new THREE.Mesh(coreGeo, mat);
+        core.renderOrder = 6;
+        group.add(core);
+
+        const xray = new THREE.Mesh(coreGeo, xrayMat);
+        xray.renderOrder = 6;
+        group.add(xray);
+
+        const haloGeo = createPipeTube(pts, 0.026);
+        const halo = new THREE.Mesh(haloGeo, glowMat);
+        halo.renderOrder = 6;
+        group.add(halo);
+      }
+      this.homeGroup.add(group);
+      this._heatPipes[roomId] = { group, mat, xrayMat, glowMat, mode: "off" };
+    };
+
+    // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet & Master Bath (strict 90° routing)
+    addRoomPipes("主卧", [
+      makeOrthogonalSpiral(-5.26, -6.22, -1.78, -3.06, 0.25, [
+        [mfX - 0.18, mfZ],
+        [mfX - 0.18, -1.72],
+        [-1.78, -1.72],
+        [-1.78, -3.06],
+        [-5.26, -3.06],
+      ]),
+      makeOrthogonalSpiral(-1.24, -5.20, 1.18, -1.96, 0.26, [
+        [mfX - 0.12, mfZ],
+        [mfX - 0.12, -1.78],
+        [1.18, -1.78],
+        [1.18, -1.96],
+        [-1.24, -1.96],
+      ]),
+    ]);
+
+    // Loop 2: 儿童房 (44m) — Kids Room straight north from 6-way manifold
+    addRoomPipes("儿童房", [
+      makeOrthogonalSpiral(1.76, -5.18, 5.22, -1.92, 0.25, [
+        [mfX + 0.18, mfZ],
+        [mfX + 0.18, -1.92],
+        [1.76, -1.92],
+      ]),
+    ]);
+
+    // Loop 3: 书房 (56m) — Study Room via clean horizontal corridor trunk
+    addRoomPipes("书房", [
+      makeOrthogonalSpiral(-5.24, -2.54, -1.78, -0.18, 0.23, [
+        [mfX - 0.06, mfZ],
+        [mfX - 0.06, -1.52],
+        [-1.78, -1.52],
+        [-1.78, -2.54],
+      ]),
+    ]);
+
+    // Loops 4, 5, 6: 客厅西 (71m) + 客厅中/玄关 (77m) + 餐厅 (66m) — strict orthogonal corridor trunks!
+    addRoomPipes("客厅", [
+      // Loop 4: 客厅西区 (71m)
+      makeOrthogonalSpiral(-5.26, 0.42, -3.22, 4.18, 0.24, [
+        [mfX + 0.0, mfZ],
+        [mfX + 0.0, -1.42],
+        [-0.52, -1.42],
+        [-0.52, 0.42],
+      ]),
+      // Loop 5: 客厅中区 (77m)
+      makeOrthogonalSpiral(-2.96, 0.42, -0.82, 4.18, 0.24, [
+        [mfX + 0.06, mfZ],
+        [mfX + 0.06, -1.34],
+        [-0.40, -1.34],
+        [-0.40, 0.42],
+      ]),
+      // Entryway (玄关) orthogonal serpentine branch of Loop 5
+      [
+        new THREE.Vector3(-0.82, yPipe, 4.18),
+        new THREE.Vector3(3.08, yPipe, 4.18),
+        new THREE.Vector3(3.08, yPipe, 4.42),
+        new THREE.Vector3(1.12, yPipe, 4.42),
+        new THREE.Vector3(1.12, yPipe, 4.66),
+        new THREE.Vector3(3.08, yPipe, 4.66),
+        new THREE.Vector3(3.08, yPipe, 4.90),
+        new THREE.Vector3(1.12, yPipe, 4.90),
+        new THREE.Vector3(1.12, yPipe, 5.14),
+        new THREE.Vector3(3.08, yPipe, 5.14),
+      ],
+      // Loop 6: 餐厅区 (66m)
+      makeOrthogonalSpiral(-0.26, 0.56, 2.86, 3.36, 0.25, [
+        [mfX + 0.12, mfZ],
+        [mfX + 0.12, -1.26],
+        [-0.26, -1.26],
+      ]),
+    ]);
+
+    // Compact 3D 6-Way Manifold Box (6路分集水器 mounted neatly on 儿童房/客卫 wall)
+    const mf = new THREE.Group();
+    mf.position.set(mfX, 0.38, mfZ);
+    mf.visible = false;
+    const mfBodyMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
+    const mfBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.10), mfBodyMat);
+    mf.add(mfBox);
+    for (let i = 0; i < 6; i++) {
+      const rx = -0.19 + i * 0.076;
+      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.36, 8), mfBodyMat);
+      riser.position.set(rx, -0.18, 0);
+      mf.add(riser);
+    }
+    this.homeGroup.add(mf);
+    this._manifoldGroup = mf;
+  }
+
+  _initWeatherParticles() {
+    // Subtle twinkling sky stars (for Starry Night mood)
+    const starCount = 110;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 44;
+      starPos[i * 3 + 1] = 4.5 + Math.random() * 11;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xdbeafe,
+      size: 0.14,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
+    this._starPoints = new THREE.Points(starGeo, starMat);
+    this.scene.add(this._starPoints);
+
+    // Subtle rain streaks (for Rain mood)
+    const dropCount = 90;
+    const rainPos = new Float32Array(dropCount * 6);
+    for (let i = 0; i < dropCount; i++) {
+      const rx = (Math.random() - 0.5) * 24;
+      const ry = Math.random() * 14;
+      const rz = (Math.random() - 0.5) * 24;
+      rainPos[i * 6 + 0] = rx;
+      rainPos[i * 6 + 1] = ry;
+      rainPos[i * 6 + 2] = rz;
+      rainPos[i * 6 + 3] = rx - 0.12;
+      rainPos[i * 6 + 4] = ry - 0.75;
+      rainPos[i * 6 + 5] = rz;
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0xd8e8fa,
+      transparent: true,
+      opacity: 0.35,
+    });
+    this._rainLines = new THREE.LineSegments(rainGeo, rainMat);
+    this._rainLines.visible = false;
+    this.scene.add(this._rainLines);
+  }
+
+  setAtmosphere(id) {
+    const preset = ATMOSPHERE_PRESETS[id] || ATMOSPHERE_PRESETS.night;
+    this._atmosphereId = preset.id;
+    if (this._skyTextures && this._skyTextures[preset.id]) {
+      this.scene.background = this._skyTextures[preset.id];
+    }
+    if (this._matGroundShadow) {
+      this._matGroundShadow.color.setHex(preset.shadowColor);
+      this._matGroundShadow.opacity = preset.shadowOpacity;
+    }
+    if (this._matContactShadow) {
+      this._matContactShadow.color.setHex(preset.shadowColor);
+      this._matContactShadow.opacity = Math.min(0.4, preset.shadowOpacity * 1.15);
+    }
+    if (this._matWindowBeam) {
+      this._matWindowBeam.color.setHex(preset.windowBeamColor);
+      this._matWindowBeam.opacity = preset.windowBeamOpacity;
+    }
+    this._matSlabTop.color.setHex(preset.slabTopColor);
+    this._matSlabSide.color.setHex(preset.slabSideColor);
+    this._matFurn.color.setHex(preset.furnitureColor);
+    this._matFurnAccent.color.setHex(preset.accentWoodColor);
+    if (this._matRug) this._matRug.color.setHex(preset.accentWoodColor);
+    this._matWallGlass.color.setHex(preset.wallColor);
+    this._matWallGlass.transmission = preset.wallTransmission ?? 0.80;
+    this._matWallGlass.roughness = preset.wallFrostRoughness ?? 0.40;
+    this._matWallGlass.emissive.setHex(preset.wallEmissive ?? 0x000000);
+    this._matWallGlass.emissiveIntensity = preset.wallEmissiveIntensity ?? 0.12;
+    if (this._matWallRim) {
+      this._matWallRim.color.setHex(preset.edgeColor);
+      this._matWallRim.opacity = preset.edgeOpacity;
+    }
+    if (this._matWallCorner) {
+      this._matWallCorner.color.setHex(preset.edgeColor);
+      this._matWallCorner.opacity = preset.edgeOpacity * 0.48;
+    }
+
+    this.hemiLight.color.setHex(preset.hemiSky);
+    this.hemiLight.groundColor.setHex(preset.hemiGround);
+    this.hemiLight.intensity = preset.hemiIntensity;
+    this.sunLight.color.setHex(preset.sunColor);
+    this.sunLight.intensity = preset.sunIntensity;
+    this.sunLight.position.set(...preset.sunPos);
+    this.fillLight.color.setHex(preset.fillColor);
+    this.fillLight.intensity = preset.fillIntensity;
+
+    if (this._starPoints) this._starPoints.visible = Boolean(preset.stars);
+    if (this._rainLines) this._rainLines.visible = Boolean(preset.rain);
+
+    // Re-apply device light intensities for new lightBoost
+    if (this._latestFpState) {
+      this.updateState(this._latestFpState, this._layer);
+    }
+  }
+
+  focusRoom(roomId) {
+    const cfg = ROOM_3D_CONFIG[roomId];
+    if (!cfg) {
+      this.resetCamera();
+      return;
+    }
+    this._zoomedRoomId = roomId;
+    this._camDst.theta = cfg.camera.theta;
+    this._camDst.phi = cfg.camera.phi;
+    this._camDst.radius = cfg.camera.radius;
+    this._camDst.target.set(...cfg.camera.target);
+  }
+
+  resetCamera() {
+    this._zoomedRoomId = null;
+    this._camDst.theta = OVERVIEW_CAMERA.theta;
+    this._camDst.phi = OVERVIEW_CAMERA.phi;
+    this._camDst.radius = OVERVIEW_CAMERA.radius;
+    this._camDst.target.set(...OVERVIEW_CAMERA.target);
+  }
+
+  updateState(fpState, layer = "all") {
+    this._latestFpState = fpState;
+    this._layer = layer;
+    if (!fpState) return;
+
+    const preset = ATMOSPHERE_PRESETS[this._atmosphereId] || ATMOSPHERE_PRESETS.night;
+    const showLights = layer === "all" || layer === "lights";
+    const showHeat = layer === "all" || layer === "heating";
+    const showAir = layer === "all" || layer === "air";
+
+    // Reset all fixture lights & room lantern cubes first
+    for (const node of Object.values(this._fixtureNodes)) {
+      node.pointLight.intensity = 0;
+      node.bulbMat.emissiveIntensity = 0;
+      node.poolMat.opacity = 0;
+    }
+    for (const box of Object.values(this._roomLitBoxes)) {
+      box.group.visible = false;
+      box.wallGlowMat.opacity = 0;
+      box.rimMat.opacity = 0;
+      box.floorMat.opacity = 0;
+      box.fillLight.intensity = 0;
+    }
+
+    // Apply live HA lights + accumulate per-room blended color & intensity for glowing lantern rooms!
+    const roomLightAcc = {};
+    if (showLights) {
+      for (const f of fpState.fixtures || []) {
+        const node = this._fixtureNodes[f.kind];
+        if (!node || !f.light?.available || !f.light?.is_on) continue;
+        const rgb = f.rgb || [255, 204, 128];
+        const color = new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
+        const bri = Math.max(0.28, Math.min(1, (f.light.brightness_pct || 75) / 100));
+
+        node.pointLight.color.copy(color);
+        node.pointLight.intensity = node.spec.baseIntensity * bri * preset.lightBoost;
+        node.bulbMat.emissive.copy(color);
+        node.bulbMat.emissiveIntensity = 1.75 * bri;
+        node.poolMat.color.copy(color);
+        node.poolMat.opacity = Math.min(0.42, 0.28 * bri * preset.lightBoost);
+
+        const roomId = node.spec.room;
+        if (roomId) {
+          if (!roomLightAcc[roomId]) {
+            roomLightAcc[roomId] = { r: 0, g: 0, b: 0, w: 0, maxBri: 0 };
+          }
+          const acc = roomLightAcc[roomId];
+          acc.r += rgb[0] * bri;
+          acc.g += rgb[1] * bri;
+          acc.b += rgb[2] * bri;
+          acc.w += bri;
+          acc.maxBri = Math.max(acc.maxBri, bri);
+        }
+      }
+
+      // Also catch any room lights from fpState.rooms (even if not in FIXTURE_3D_SPECS)
+      for (const room of fpState.rooms || []) {
+        if (room.lightsOn > 0 && !roomLightAcc[room.id]) {
+          const onLight = (room.lights || []).find((l) => l.is_on);
+          const bri = Math.max(0.35, Math.min(1, (onLight?.brightness_pct || 75) / 100));
+          roomLightAcc[room.id] = { r: 255 * bri, g: 204 * bri, b: 128 * bri, w: bri, maxBri: bri };
+        }
+      }
+
+      // Light up each active room's frosted-glass lantern enclosure (golden walls + crisp luminous rim!)
+      const lBoost = preset.lanternBoost ?? 0.6;
+      for (const [roomId, acc] of Object.entries(roomLightAcc)) {
+        const box = this._roomLitBoxes[roomId];
+        if (!box || acc.w <= 0) continue;
+        // Preserve vivid RGB lights, while warming white/neutral lamps to Xiaomi golden-amber crystal glow!
+        const rawR = acc.r / acc.w;
+        const rawG = acc.g / acc.w;
+        const rawB = acc.b / acc.w;
+        const sat = (Math.max(rawR, rawG, rawB) - Math.min(rawR, rawG, rawB)) / Math.max(1, Math.max(rawR, rawG, rawB));
+        const warmMix = sat < 0.35 ? 0.55 : 0.14;
+        const r = Math.min(255, rawR * (1 - warmMix) + 255 * warmMix);
+        const g = Math.min(255, rawG * (1 - warmMix) + 198 * warmMix);
+        const b = Math.min(255, rawB * (1 - warmMix) + 106 * warmMix);
+        const wallColor = new THREE.Color(r / 255, g / 255, b / 255);
+        const rimColor = new THREE.Color(
+          Math.min(1, (r / 255) * 0.78 + 0.22),
+          Math.min(1, (g / 255) * 0.78 + 0.16),
+          Math.min(1, (b / 255) * 0.78 + 0.04)
+        );
+        const strength = Math.max(0.55, Math.min(1, acc.maxBri)) * lBoost;
+
+        box.group.visible = true;
+        box.wallGlowMat.color.copy(wallColor);
+        box.wallGlowMat.opacity = Math.min(0.68, 0.56 * strength);
+        box.rimMat.color.copy(rimColor);
+        box.rimMat.opacity = Math.min(0.98, 0.96 * strength);
+        box.floorMat.color.copy(wallColor);
+        box.floorMat.opacity = Math.min(0.46, 0.36 * strength);
+        box.fillLight.color.copy(wallColor);
+        box.fillLight.intensity = 5.4 * strength;
+      }
+    }
+
+    const isHeatLayer = layer === "heating";
+    if (this._manifoldGroup) {
+      this._manifoldGroup.visible = isHeatLayer;
+    }
+
+    // Apply live floor heating, 6-loop CAD radiant pipes, air purifiers & wall AC breeze per room
+    for (const room of fpState.rooms || []) {
+      const heat = this._heatMeshes[room.id];
+      if (heat) {
+        const showStandbyHeat = isHeatLayer && room.thermOn;
+        heat.active = Boolean(showHeat && (room.isHeating || showStandbyHeat));
+        heat.mat.color.setHex(room.isHeating ? 0xf97316 : 0x17cea9);
+        if (!heat.active) heat.mat.opacity = 0;
+      }
+      const pipe = this._heatPipes[room.id];
+      if (pipe) {
+        pipe.group.visible = isHeatLayer;
+        if (isHeatLayer) {
+          if (room.isHeating) {
+            pipe.mode = "heating";
+            pipe.mat.color.setHex(0xf97316);
+            pipe.mat.opacity = 0.24;
+            pipe.xrayMat.color.setHex(0xf97316);
+            pipe.xrayMat.opacity = 0.28;
+            pipe.glowMat.color.setHex(0xff6a1a);
+          } else if (room.thermOn) {
+            pipe.mode = "standby";
+            pipe.mat.color.setHex(0x17cea9);
+            pipe.mat.opacity = 0.18;
+            pipe.xrayMat.color.setHex(0x17cea9);
+            pipe.xrayMat.opacity = 0.20;
+            pipe.glowMat.color.setHex(0x14b8a6);
+          } else {
+            pipe.mode = "off";
+            pipe.mat.color.setHex(0x6495c9);
+            pipe.mat.opacity = 0.08;
+            pipe.xrayMat.color.setHex(0x6495c9);
+            pipe.xrayMat.opacity = 0.10;
+            pipe.glowMat.opacity = 0;
+          }
+        }
+      }
+      const pur = this._purifierRings[room.id];
+      if (pur) {
+        pur.active = Boolean(showAir && (room.purifierOn || room.needsVentilation));
+        pur.warn = Boolean(room.needsVentilation);
+        if (!pur.active) {
+          for (const r of pur.rings) r.material.opacity = 0;
+          if (pur.plumeMat) pur.plumeMat.opacity = 0;
+        }
+      }
+      const acNode = this._acUnits[room.id];
+      if (acNode) {
+        const acOn = Boolean((showHeat || showAir) && room.acOn);
+        const mode = String(room.ac?.hvac_mode || "cool").toLowerCase();
+        const isHeat = mode === "heat" || room.ac?.hvac_action === "heating";
+        acNode.active = acOn;
+        acNode.isHeat = isHeat;
+        acNode.group.visible = acOn;
+        const primaryHex = isHeat ? 0xfb923c : 0x38bdf8;
+        const softHex = isHeat ? 0xfdba74 : 0x7dd3fc;
+        acNode.glowVentMat.color.setHex(primaryHex);
+        acNode.glowVentMat.opacity = acOn ? 0.92 : 0;
+        acNode.plumeMat.color.setHex(primaryHex);
+        acNode.acLight.color.setHex(primaryHex);
+        acNode.acLight.intensity = acOn ? (this._atmosphereId === "night" ? 2.4 : 1.1) : 0;
+        for (const w of acNode.waves) {
+          w.material.color.setHex(softHex);
+          if (!acOn) w.material.opacity = 0;
+        }
+        if (!acOn) acNode.plumeMat.opacity = 0;
+      }
+    }
+  }
+
+  resize() {
+    if (this._disposed) return;
+    const rect = this.container.getBoundingClientRect ? this.container.getBoundingClientRect() : null;
+    const w = Math.max(200, Math.round((rect && rect.width) || this.container.clientWidth || this.width));
+    const h = Math.max(200, Math.round((rect && rect.height) || this.container.clientHeight || this.height));
+    if (Math.abs(w - this.width) < 2 && Math.abs(h - this.height) < 2) return;
+    this.width = w;
+    this.height = h;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  _bindPointerControls() {
+    const pointers = new Map();
+    let dragStart = null;
+    let moved = false;
+    let lastPinchDist = null;
+    const raycaster = new THREE.Raycaster();
+
+    const onDown = (e) => {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY };
+        moved = false;
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        moved = true;
+      }
+      if (this.canvas.setPointerCapture) {
+        try { this.canvas.setPointerCapture(e.pointerId); } catch (_err) {}
+      }
+    };
+
+    const onMove = (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist) {
+          const delta = (lastPinchDist - dist) * 0.04;
+          this._camDst.radius = Math.max(5.5, Math.min(34, this._camDst.radius + delta));
+        }
+        lastPinchDist = dist;
+        return;
+      }
+
+      if (!dragStart) return;
+      const dx = e.clientX - dragStart.lastX;
+      const dy = e.clientY - dragStart.lastY;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 5) {
+        moved = true;
+      }
+      dragStart.lastX = e.clientX;
+      dragStart.lastY = e.clientY;
+      this._camDst.theta -= dx * 0.008;
+      this._camDst.phi = Math.max(0.32, Math.min(1.28, this._camDst.phi - dy * 0.0065));
+    };
+
+    const onUp = (e) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) lastPinchDist = null;
+      if (!moved && dragStart && pointers.size === 0) {
+        // Click / tap raycast directly onto 3D room floors!
+        const rect = this.canvas.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, this.camera);
+        const hits = raycaster.intersectObjects(this._roomHitMeshes, false);
+        if (hits.length > 0 && hits[0].object?.userData?.roomId) {
+          this.onSelectRoom(hits[0].object.userData.roomId);
+        }
+      }
+      if (pointers.size === 0) dragStart = null;
+    };
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      this._camDst.radius = Math.max(5.5, Math.min(34, this._camDst.radius + e.deltaY * 0.012));
+    };
+
+    this.canvas.addEventListener("pointerdown", onDown);
+    this.canvas.addEventListener("pointermove", onMove);
+    this.canvas.addEventListener("pointerup", onUp);
+    this.canvas.addEventListener("pointercancel", onUp);
+    this.canvas.addEventListener("wheel", onWheel, { passive: false });
+
+    this._cleanupListeners = () => {
+      this.canvas.removeEventListener("pointerdown", onDown);
+      this.canvas.removeEventListener("pointermove", onMove);
+      this.canvas.removeEventListener("pointerup", onUp);
+      this.canvas.removeEventListener("pointercancel", onUp);
+      this.canvas.removeEventListener("wheel", onWheel);
+    };
+  }
+
+  _updateCamera(dt) {
+    const k = 1 - Math.exp(-7.5 * Math.min(dt, 0.08));
+    this._camCur.theta += (this._camDst.theta - this._camCur.theta) * k;
+    this._camCur.phi += (this._camDst.phi - this._camCur.phi) * k;
+    this._camCur.radius += (this._camDst.radius - this._camCur.radius) * k;
+    this._camCur.target.lerp(this._camDst.target, k);
+
+    const { theta, phi, radius, target } = this._camCur;
+    // Compensate horizontal FOV on tall portrait fullscreen screens so the entire apartment stays framed with breathing room
+    const aspect = this.width / Math.max(1, this.height);
+    const portraitFit = aspect < 0.95 ? 1 / Math.max(0.40, Math.pow(aspect, 0.94)) : 1;
+    const effRadius = radius * (this._zoomedRoomId ? 1 + (portraitFit - 1) * 0.42 : portraitFit);
+    const portraitYShift = !this._zoomedRoomId && aspect < 0.78 ? -0.55 : 0;
+
+    const sinPhi = Math.sin(phi);
+    this.camera.position.set(
+      target.x + effRadius * sinPhi * Math.sin(theta),
+      target.y + portraitYShift + effRadius * Math.cos(phi),
+      target.z + effRadius * sinPhi * Math.cos(theta)
+    );
+    this.camera.lookAt(target.x, target.y + portraitYShift, target.z);
+  }
+
+  _projectAnchors() {
+    const v = new THREE.Vector3();
+    const projectPoint = (arr) => {
+      v.set(arr[0], arr[1], arr[2]).project(this.camera);
+      return {
+        x: ((v.x + 1) * 0.5) * 100,
+        y: ((1 - v.y) * 0.5) * 100,
+        visible: v.z >= -1 && v.z <= 1,
+      };
+    };
+
+    const rooms = {};
+    const purifiers = {};
+    const acs = {};
+    for (const [id, cfg] of Object.entries(ROOM_3D_CONFIG)) {
+      rooms[id] = projectPoint(cfg.labelPos);
+      if (cfg.purifierPos) {
+        purifiers[id] = projectPoint(cfg.purifierPos);
+      }
+      if (cfg.acPos) {
+        acs[id] = projectPoint(cfg.acPos);
+      }
+    }
+    const fixtures = {};
+    for (const [kind, spec] of Object.entries(FIXTURE_3D_SPECS)) {
+      fixtures[kind] = projectPoint([spec.pos[0], spec.pos[1] + 0.42, spec.pos[2]]);
+    }
+    this.onProject({ rooms, purifiers, acs, fixtures });
+  }
+
+  _startLoop() {
+    const tick = () => {
+      if (this._disposed) return;
+      this._raf = requestAnimationFrame(tick);
+      const dt = this._clock.getDelta();
+      const elapsed = this._clock.elapsedTime;
+
+      this._updateCamera(dt);
+
+      // Animate floor heating warm breathing pulse & 6-loop CAD radiant pipe thermal glow!
+      const isHeatLayer = this._layer === "heating";
+      const heatPulse = (isHeatLayer ? 0.36 : 0.24) + (isHeatLayer ? 0.14 : 0.10) * Math.sin(elapsed * 2.0);
+      for (const h of Object.values(this._heatMeshes)) {
+        if (h.active) h.mat.opacity = heatPulse;
+      }
+      if (isHeatLayer) {
+        const pipePulse = 0.10 + 0.05 * Math.sin(elapsed * 2.4);
+        for (const pipe of Object.values(this._heatPipes)) {
+          if (pipe.mode === "heating") pipe.glowMat.opacity = pipePulse;
+          else if (pipe.mode === "standby") pipe.glowMat.opacity = 0.05 + 0.02 * Math.sin(elapsed * 1.8);
+          else pipe.glowMat.opacity = 0;
+        }
+      }
+
+      // Animate purifier rising airflow rings + emerald/amber glowing top plume
+      for (const p of Object.values(this._purifierRings)) {
+        if (!p.active) continue;
+        const hex = p.warn ? 0xf59e0b : 0x17cea9;
+        if (p.plumeMat) {
+          p.plumeMat.color.setHex(hex);
+          p.plumeMat.opacity = 0.36 + 0.14 * Math.sin(elapsed * 2.4);
+        }
+        for (const ring of p.rings) {
+          const prog = (elapsed * 0.42 + ring.userData.phase) % 1;
+          ring.position.y = ring.userData.baseY + prog * 1.15;
+          const sc = 0.85 + prog * 1.65;
+          ring.scale.set(sc, sc, 1);
+          ring.material.color.setHex(hex);
+          ring.material.opacity = Math.sin(prog * Math.PI) * 0.65;
+        }
+      }
+
+      // Animate AC glowing cold/warm breeze plume & flowing airflow waves
+      for (const ac of Object.values(this._acUnits)) {
+        if (!ac.active) continue;
+        const isNight = this._atmosphereId === "night";
+        ac.plumeMat.opacity = (isNight ? 0.56 : 0.42) + 0.12 * Math.sin(elapsed * 2.6);
+        for (const w of ac.waves) {
+          const prog = (elapsed * 0.62 + w.userData.phase) % 1;
+          w.position.set(0, -prog * 0.52, prog * 0.82);
+          const sx = 0.88 + prog * 0.36;
+          w.scale.set(sx, 0.9 + prog * 0.25, 1);
+          w.material.opacity = Math.sin(prog * Math.PI) * (isNight ? 0.72 : 0.52);
+        }
+      }
+
+      // Animate subtle rain fall
+      if (this._rainLines && this._rainLines.visible) {
+        const attr = this._rainLines.geometry.attributes.position;
+        for (let i = 0; i < attr.count; i += 2) {
+          let y0 = attr.getY(i) - dt * 11;
+          if (y0 < 0) y0 += 14;
+          attr.setY(i, y0);
+          attr.setY(i + 1, y0 - 0.75);
+        }
+        attr.needsUpdate = true;
+      }
+
+      this.renderer.render(this.scene, this.camera);
+      this._projectAnchors();
+    };
+    tick();
+  }
+
+  dispose() {
+    this._disposed = true;
+    if (this._raf) cancelAnimationFrame(this._raf);
+    if (this._cleanupListeners) this._cleanupListeners();
+    this.renderer.dispose();
+    if (this.canvas && this.canvas.parentNode) {
+      this.canvas.parentNode.removeChild(this.canvas);
+    }
+  }
+}
