@@ -236,6 +236,31 @@ function createSoftGlowTexture() {
   return tex;
 }
 
+// Directional repeating thermal wave texture for flowing hot-water animation inside heating pipes
+function createPipeFlowTexture() {
+  const w = 256;
+  const h = 16;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0.0, "rgba(255, 160, 64, 0.0)");
+  grad.addColorStop(0.36, "rgba(255, 160, 64, 0.0)");
+  grad.addColorStop(0.56, "rgba(255, 168, 76, 0.42)");
+  grad.addColorStop(0.74, "rgba(255, 200, 102, 0.85)");
+  grad.addColorStop(0.84, "rgba(255, 238, 178, 1.0)");
+  grad.addColorStop(0.93, "rgba(255, 196, 98, 0.45)");
+  grad.addColorStop(1.0, "rgba(255, 160, 64, 0.0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 // Smooth vertical sky gradient texture assigned to scene.background so WebGL frosted-glass transmission blurs the true sky!
 function createSkyBackgroundTexture(stops) {
   const canvas = document.createElement("canvas");
@@ -571,6 +596,7 @@ export class IHome3DScene {
       }
     }
     this._glowTexture = createSoftGlowTexture();
+    this._pipeFlowTex = createPipeFlowTexture();
     this._acBreezeTex = createACBreezeTexture();
     this._frostedWallTex = createFrostedGlassWallTexture();
     this._frostedRoughTex = createFrostedRoughnessTexture();
@@ -1509,14 +1535,14 @@ export class IHome3DScene {
     }
   }
 
-  // Exact 6-Loop Orthogonal CAD Radiant Floor-Heating PEX Pipe Network (refined De20 slim dense coils!)
+  // Exact 6-Loop Rounded-Corner Neat Parallel CAD Radiant Heating Network + Flowing Thermal Stream
   _buildHeatingPipes() {
     const yPipe = 0.045;
     const mfX = 3.25;
     const mfZ = -1.62;
 
-    // Strict 90-degree Manhattan orthogonal concentric spiral coil (规整回字形密排盘管)
-    const makeOrthogonalSpiral = (x1, z1, x2, z2, step = 0.24, leadPts = []) => {
+    // Non-overlapping orthogonal spiral builder supporting 4 corner entries for zero hallway crossings
+    const makeCleanSpiral = (l, t, r, b, step = 0.25, entryMode = "BR_WEST", leadPts = []) => {
       const pts = [];
       const push = (x, z) => {
         const last = pts[pts.length - 1];
@@ -1525,115 +1551,210 @@ export class IHome3DScene {
       };
       for (const [x, z] of leadPts) push(x, z);
 
-      let l = x1;
-      let r = x2;
-      let t = z1;
-      let b = z2;
-      let first = true;
+      let xl = l;
+      let xt = t;
+      let xr = r;
+      let xb = b;
       let guard = 0;
-      while (r - l >= step * 1.1 && b - t >= step * 1.1 && guard < 12) {
-        if (first) {
-          const prev = pts[pts.length - 1];
-          if (prev && Math.abs(prev.x - l) > 0.01 && Math.abs(prev.z - t) > 0.01) {
-            push(prev.x, t);
-          }
-          push(l, t);
-          first = false;
+      while (xr - xl >= step * 1.1 && xb - xt >= step * 1.1 && guard < 12) {
+        if (entryMode === "BR_WEST") {
+          push(xl, xb);
+          push(xl, xt);
+          push(xr, xt);
+          push(xr, xb - step);
+        } else if (entryMode === "SE_CCW") {
+          push(xr, xt);
+          push(xl, xt);
+          push(xl, xb);
+          push(xr - step, xb);
+        } else if (entryMode === "NE_CW") {
+          push(xr, xb);
+          push(xl, xb);
+          push(xl, xt);
+          push(xr - step, xt);
         } else {
-          // Strict vertical step up from previous bottom-left before turning right
-          push(l, t);
+          // "NW_CCW": enter (xl, xt) moving South
+          push(xl, xb);
+          push(xr, xb);
+          push(xr, xt);
+          push(xl + step, xt);
         }
-        push(r, t);
-        push(r, b);
-        const nextL = l + step;
-        if (r - nextL < step * 0.8 || b - (t + step) < step * 0.8) {
-          push(l + step * 0.5, b);
-          break;
-        }
-        push(nextL, b);
-        l = nextL;
-        t += step;
-        r -= step;
-        b -= step;
+        xl += step;
+        xt += step;
+        xr -= step;
+        xb -= step;
         guard += 1;
       }
       return pts;
     };
 
-    // Crisp orthogonal PEX pipe with tight 0.055m architectural corner fillets (zero sloppy curves!)
-    const createPipeTube = (rawPts, radius = 0.011) => {
-      const path = new THREE.CurvePath();
-      const verts = [];
-      for (let i = 0; i < rawPts.length; i++) {
-        const prev = rawPts[i - 1];
-        const curr = rawPts[i];
-        const next = rawPts[i + 1];
-        if (!prev || !next) {
-          verts.push({ type: "pt", p: curr.clone() });
-          continue;
-        }
+    // True circular C1 quarter-arc corner fillets (10 segments per 90° bend — silky round corners!)
+    const roundOrthogonalPath = (rawPts, cornerRadius = 0.115, arcSteps = 10) => {
+      const clean = [];
+      for (const p of rawPts) {
+        const last = clean[clean.length - 1];
+        if (!last || last.distanceTo(p) > 0.005) clean.push(p.clone());
+      }
+      if (clean.length < 3) return clean;
+
+      const out = [];
+      const pushOut = (v) => {
+        const last = out[out.length - 1];
+        if (!last || last.distanceTo(v) > 0.002) out.push(v);
+      };
+      pushOut(clean[0]);
+
+      for (let i = 1; i < clean.length - 1; i++) {
+        const prev = clean[i - 1];
+        const curr = clean[i];
+        const next = clean[i + 1];
         const v1 = prev.clone().sub(curr);
         const v2 = next.clone().sub(curr);
         const len1 = v1.length();
         const len2 = v2.length();
-        const cut = Math.min(0.055, len1 * 0.35, len2 * 0.35);
-        if (cut > 0.008) {
-          const pA = curr.clone().add(v1.normalize().multiplyScalar(cut));
-          const pB = curr.clone().add(v2.normalize().multiplyScalar(cut));
-          verts.push({ type: "corner", pA, ctrl: curr.clone(), pB });
+        if (len1 < 0.005 || len2 < 0.005) continue;
+        const u1 = v1.divideScalar(len1);
+        const u2 = v2.divideScalar(len2);
+        const dot = u1.dot(u2);
+        const R = Math.min(cornerRadius, len1 * 0.45, len2 * 0.45);
+        if (R > 0.01 && Math.abs(dot) < 0.15) {
+          const cx = curr.x + (u1.x + u2.x) * R;
+          const cz = curr.z + (u1.z + u2.z) * R;
+          for (let k = 0; k <= arcSteps; k++) {
+            const theta = (k / arcSteps) * (Math.PI * 0.5);
+            const c = Math.cos(theta);
+            const s = Math.sin(theta);
+            pushOut(
+              new THREE.Vector3(
+                cx - u2.x * (R * c) - u1.x * (R * s),
+                yPipe,
+                cz - u2.z * (R * c) - u1.z * (R * s)
+              )
+            );
+          }
         } else {
-          verts.push({ type: "pt", p: curr.clone() });
+          pushOut(curr);
+        }
+      }
+      pushOut(clean[clean.length - 1]);
+      return out;
+    };
+
+    // Torsion-free horizontal pipe extrusion with arc-length UVs for smooth flowing heat waves
+    const createSmoothPipeGeo = (polyPts, radius = 0.0115, radialSegs = 8, wavePeriod = 2.2) => {
+      const n = polyPts.length;
+      if (n < 2) return new THREE.BufferGeometry();
+      const stride = radialSegs + 1;
+      const positions = new Float32Array(n * stride * 3);
+      const normals = new Float32Array(n * stride * 3);
+      const uvs = new Float32Array(n * stride * 2);
+      const indices = [];
+
+      let cumLen = 0;
+      const tVec = new THREE.Vector3();
+      const dPrev = new THREE.Vector3();
+      const dNext = new THREE.Vector3();
+
+      for (let i = 0; i < n; i++) {
+        const p = polyPts[i];
+        if (i > 0) cumLen += p.distanceTo(polyPts[i - 1]);
+        if (i === 0) {
+          tVec.subVectors(polyPts[1], p);
+        } else if (i === n - 1) {
+          tVec.subVectors(p, polyPts[n - 2]);
+        } else {
+          dPrev.subVectors(p, polyPts[i - 1]).normalize();
+          dNext.subVectors(polyPts[i + 1], p).normalize();
+          tVec.addVectors(dPrev, dNext);
+          if (tVec.lengthSq() < 1e-6) tVec.copy(dNext);
+        }
+        tVec.y = 0;
+        if (tVec.lengthSq() < 1e-8) tVec.set(1, 0, 0);
+        else tVec.normalize();
+
+        const nxNorm = -tVec.z;
+        const nzNorm = tVec.x;
+        const uCoord = cumLen / wavePeriod;
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const vCoord = j / radialSegs;
+          const phi = vCoord * Math.PI * 2;
+          const c = Math.cos(phi);
+          const s = Math.sin(phi);
+          const vxNorm = nxNorm * c;
+          const vyNorm = s;
+          const vzNorm = nzNorm * c;
+          const vIdx = i * stride + j;
+
+          positions[vIdx * 3 + 0] = p.x + vxNorm * radius;
+          positions[vIdx * 3 + 1] = p.y + vyNorm * radius;
+          positions[vIdx * 3 + 2] = p.z + vzNorm * radius;
+
+          normals[vIdx * 3 + 0] = vxNorm;
+          normals[vIdx * 3 + 1] = vyNorm;
+          normals[vIdx * 3 + 2] = vzNorm;
+
+          uvs[vIdx * 2 + 0] = uCoord;
+          uvs[vIdx * 2 + 1] = vCoord;
         }
       }
 
-      let cursor = verts[0]?.p || rawPts[0];
-      for (let i = 1; i < verts.length; i++) {
-        const item = verts[i];
-        if (item.type === "pt") {
-          if (cursor.distanceTo(item.p) > 0.003) {
-            path.add(new THREE.LineCurve3(cursor.clone(), item.p.clone()));
-          }
-          cursor = item.p;
-        } else {
-          if (cursor.distanceTo(item.pA) > 0.003) {
-            path.add(new THREE.LineCurve3(cursor.clone(), item.pA.clone()));
-          }
-          path.add(new THREE.QuadraticBezierCurve3(item.pA.clone(), item.ctrl.clone(), item.pB.clone()));
-          cursor = item.pB;
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
         }
       }
-      const segs = Math.min(420, Math.max(80, rawPts.length * 6));
-      return new THREE.TubeGeometry(path, segs, radius, 5, false);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
     };
 
     const addRoomPipes = (roomId, loops) => {
       const group = new THREE.Group();
       group.visible = false;
-      // Delicate slim De20 pipe (understated translucent architectural blueprint feel!)
       const mat = new THREE.MeshBasicMaterial({
         color: 0x60a5fa,
         transparent: true,
         opacity: 0.18,
         depthWrite: false,
       });
-      // Whisper-subtle X-Ray pass so dense coils read uniformly behind frosted glass & under beds
       const xrayMat = new THREE.MeshBasicMaterial({
         color: 0xff8c38,
         transparent: true,
-        opacity: 0.20,
+        opacity: 0.18,
         depthTest: false,
         depthWrite: false,
       });
-      const glowMat = new THREE.MeshBasicMaterial({
-        color: 0xff7020,
+      const flowCoreMat = new THREE.MeshBasicMaterial({
+        map: this._pipeFlowTex,
+        color: 0xffd166,
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
         depthTest: false,
         depthWrite: false,
       });
+      const flowHaloMat = new THREE.MeshBasicMaterial({
+        map: this._pipeFlowTex,
+        color: 0xff6b1a,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+
       for (const pts of loops) {
-        const coreGeo = createPipeTube(pts, 0.0115);
+        const smoothPts = roundOrthogonalPath(pts, 0.115, 10);
+        const coreGeo = createSmoothPipeGeo(smoothPts, 0.0115, 8, 2.2);
         const core = new THREE.Mesh(coreGeo, mat);
         core.renderOrder = 6;
         group.add(core);
@@ -1642,87 +1763,90 @@ export class IHome3DScene {
         xray.renderOrder = 6;
         group.add(xray);
 
-        const haloGeo = createPipeTube(pts, 0.026);
-        const halo = new THREE.Mesh(haloGeo, glowMat);
-        halo.renderOrder = 6;
-        group.add(halo);
+        const flowCore = new THREE.Mesh(coreGeo, flowCoreMat);
+        flowCore.renderOrder = 7;
+        group.add(flowCore);
+
+        const flowHaloGeo = createSmoothPipeGeo(smoothPts, 0.026, 8, 2.2);
+        const flowHalo = new THREE.Mesh(flowHaloGeo, flowHaloMat);
+        flowHalo.renderOrder = 7;
+        group.add(flowHalo);
       }
       this.homeGroup.add(group);
-      this._heatPipes[roomId] = { group, mat, xrayMat, glowMat, mode: "off" };
+      this._heatPipes[roomId] = { group, mat, xrayMat, flowCoreMat, flowHaloMat, mode: "off" };
     };
 
-    // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet & Master Bath (strict 90° routing)
+    // Loop 1: 主卧 (90m) — Master Bedroom + Walk-in Closet / Master Bath (parallel non-crossing trunks)
     addRoomPipes("主卧", [
-      makeOrthogonalSpiral(-5.26, -6.22, -1.78, -3.06, 0.25, [
-        [mfX - 0.18, mfZ],
-        [mfX - 0.18, -1.72],
-        [-1.78, -1.72],
-        [-1.78, -3.06],
-        [-5.26, -3.06],
+      makeCleanSpiral(-1.10, -5.16, 1.16, -1.98, 0.26, "BR_WEST", [
+        [3.01, mfZ],
+        [3.01, -1.98],
       ]),
-      makeOrthogonalSpiral(-1.24, -5.20, 1.18, -1.96, 0.26, [
-        [mfX - 0.12, mfZ],
-        [mfX - 0.12, -1.78],
-        [1.18, -1.78],
-        [1.18, -1.96],
-        [-1.24, -1.96],
+      makeCleanSpiral(-5.24, -6.18, -1.80, -3.08, 0.25, "BR_WEST", [
+        [3.09, mfZ],
+        [3.09, -1.52],
+        [-1.36, -1.52],
+        [-1.36, -3.08],
       ]),
     ]);
 
     // Loop 2: 儿童房 (44m) — Kids Room straight north from 6-way manifold
     addRoomPipes("儿童房", [
-      makeOrthogonalSpiral(1.76, -5.18, 5.22, -1.92, 0.25, [
-        [mfX + 0.18, mfZ],
-        [mfX + 0.18, -1.92],
-        [1.76, -1.92],
+      makeCleanSpiral(1.78, -5.16, 5.18, -2.00, 0.25, "SE_CCW", [
+        [3.46, mfZ],
+        [3.46, -1.78],
+        [5.18, -1.78],
       ]),
     ]);
 
-    // Loop 3: 书房 (56m) — Study Room via clean horizontal corridor trunk
+    // Loop 3: 书房 (56m) — Study Room via neat parallel corridor trunk
     addRoomPipes("书房", [
-      makeOrthogonalSpiral(-5.24, -2.54, -1.78, -0.18, 0.23, [
-        [mfX - 0.06, mfZ],
-        [mfX - 0.06, -1.52],
-        [-1.78, -1.52],
-        [-1.78, -2.54],
+      makeCleanSpiral(-5.22, -2.52, -1.76, -0.24, 0.24, "BR_WEST", [
+        [3.17, mfZ],
+        [3.17, -1.43],
+        [-1.28, -1.43],
+        [-1.28, -0.24],
       ]),
     ]);
 
-    // Loops 4, 5, 6: 客厅西 (71m) + 客厅中/玄关 (77m) + 餐厅 (66m) — strict orthogonal corridor trunks!
+    // Loops 4, 5, 6: 客厅西 (71m) + 客厅中 (77m) + 玄关支路 + 餐厅 (66m) — strictly parallel nested trunks!
     addRoomPipes("客厅", [
-      // Loop 4: 客厅西区 (71m)
-      makeOrthogonalSpiral(-5.26, 0.42, -3.22, 4.18, 0.24, [
-        [mfX + 0.0, mfZ],
-        [mfX + 0.0, -1.42],
-        [-0.52, -1.42],
-        [-0.52, 0.42],
+      makeCleanSpiral(-5.24, 0.50, -3.18, 4.14, 0.25, "NE_CW", [
+        [3.25, mfZ],
+        [3.25, -1.34],
+        [-0.68, -1.34],
+        [-0.68, 0.22],
+        [-3.18, 0.22],
       ]),
-      // Loop 5: 客厅中区 (77m)
-      makeOrthogonalSpiral(-2.96, 0.42, -0.82, 4.18, 0.24, [
-        [mfX + 0.06, mfZ],
-        [mfX + 0.06, -1.34],
-        [-0.40, -1.34],
-        [-0.40, 0.42],
+      makeCleanSpiral(-2.90, 0.50, -0.92, 4.14, 0.25, "NE_CW", [
+        [3.33, mfZ],
+        [3.33, -1.25],
+        [-0.58, -1.25],
+        [-0.58, 0.32],
+        [-0.92, 0.32],
       ]),
-      // Entryway (玄关) orthogonal serpentine branch of Loop 5
+      makeCleanSpiral(-0.22, 0.56, 2.84, 3.36, 0.25, "NW_CCW", [
+        [3.39, mfZ],
+        [3.39, -1.16],
+        [-0.22, -1.16],
+      ]),
       [
-        new THREE.Vector3(-0.82, yPipe, 4.18),
-        new THREE.Vector3(3.08, yPipe, 4.18),
-        new THREE.Vector3(3.08, yPipe, 4.42),
-        new THREE.Vector3(1.12, yPipe, 4.42),
-        new THREE.Vector3(1.12, yPipe, 4.66),
-        new THREE.Vector3(3.08, yPipe, 4.66),
-        new THREE.Vector3(3.08, yPipe, 4.90),
-        new THREE.Vector3(1.12, yPipe, 4.90),
-        new THREE.Vector3(1.12, yPipe, 5.14),
-        new THREE.Vector3(3.08, yPipe, 5.14),
+        new THREE.Vector3(3.43, yPipe, mfZ),
+        new THREE.Vector3(3.43, yPipe, -1.07),
+        new THREE.Vector3(-0.48, yPipe, -1.07),
+        new THREE.Vector3(-0.48, yPipe, 3.68),
+        new THREE.Vector3(1.14, yPipe, 3.68),
+        new THREE.Vector3(1.14, yPipe, 3.98),
+        new THREE.Vector3(3.04, yPipe, 3.98),
+        new THREE.Vector3(3.04, yPipe, 4.28),
+        new THREE.Vector3(1.14, yPipe, 4.28),
+        new THREE.Vector3(1.14, yPipe, 4.58),
+        new THREE.Vector3(3.04, yPipe, 4.58),
+        new THREE.Vector3(3.04, yPipe, 4.88),
+        new THREE.Vector3(1.14, yPipe, 4.88),
+        new THREE.Vector3(1.14, yPipe, 5.16),
+        new THREE.Vector3(3.04, yPipe, 5.16),
       ],
-      // Loop 6: 餐厅区 (66m)
-      makeOrthogonalSpiral(-0.26, 0.56, 2.86, 3.36, 0.25, [
-        [mfX + 0.12, mfZ],
-        [mfX + 0.12, -1.26],
-        [-0.26, -1.26],
-      ]),
     ]);
 
     // Compact 3D 6-Way Manifold Box (6路分集水器 mounted neatly on 儿童房/客卫 wall)
@@ -1983,25 +2107,30 @@ export class IHome3DScene {
         if (isHeatLayer) {
           if (room.isHeating) {
             pipe.mode = "heating";
-            pipe.mat.color.setHex(0xf97316);
-            pipe.mat.opacity = 0.24;
-            pipe.xrayMat.color.setHex(0xf97316);
-            pipe.xrayMat.opacity = 0.28;
-            pipe.glowMat.color.setHex(0xff6a1a);
+            pipe.mat.color.setHex(0xea580c);
+            pipe.mat.opacity = 0.18;
+            pipe.xrayMat.color.setHex(0xea580c);
+            pipe.xrayMat.opacity = 0.20;
+            pipe.flowCoreMat.color.setHex(0xffd166);
+            pipe.flowCoreMat.opacity = 0.72;
+            pipe.flowHaloMat.color.setHex(0xff6b1a);
+            pipe.flowHaloMat.opacity = 0.26;
           } else if (room.thermOn) {
             pipe.mode = "standby";
             pipe.mat.color.setHex(0x17cea9);
             pipe.mat.opacity = 0.18;
             pipe.xrayMat.color.setHex(0x17cea9);
             pipe.xrayMat.opacity = 0.20;
-            pipe.glowMat.color.setHex(0x14b8a6);
+            pipe.flowCoreMat.opacity = 0;
+            pipe.flowHaloMat.opacity = 0;
           } else {
             pipe.mode = "off";
             pipe.mat.color.setHex(0x6495c9);
             pipe.mat.opacity = 0.08;
             pipe.xrayMat.color.setHex(0x6495c9);
             pipe.xrayMat.opacity = 0.10;
-            pipe.glowMat.opacity = 0;
+            pipe.flowCoreMat.opacity = 0;
+            pipe.flowHaloMat.opacity = 0;
           }
         }
       }
@@ -2207,13 +2336,8 @@ export class IHome3DScene {
       for (const h of Object.values(this._heatMeshes)) {
         if (h.active) h.mat.opacity = heatPulse;
       }
-      if (isHeatLayer) {
-        const pipePulse = 0.10 + 0.05 * Math.sin(elapsed * 2.4);
-        for (const pipe of Object.values(this._heatPipes)) {
-          if (pipe.mode === "heating") pipe.glowMat.opacity = pipePulse;
-          else if (pipe.mode === "standby") pipe.glowMat.opacity = 0.05 + 0.02 * Math.sin(elapsed * 1.8);
-          else pipe.glowMat.opacity = 0;
-        }
+      if (isHeatLayer && this._pipeFlowTex) {
+        this._pipeFlowTex.offset.x = (this._pipeFlowTex.offset.x - dt * 0.62) % 1;
       }
 
       // Animate purifier rising airflow rings + emerald/amber glowing top plume

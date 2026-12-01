@@ -1,6 +1,6 @@
 /* iHome Cards — Neo-Modern Bento Lighting Card & iOS Frosted-Glass Bottom Tab Bar */
 (() => {
-  const CARD_VERSION = "1.2.8";
+  const CARD_VERSION = "1.2.9";
   const LIGHT_CARD_TAG = "ihome-light-card";
   const NAVBAR_TAG = "ihome-navbar";
   const FLOORPLAN_TAG = "ihome-floorplan-card";
