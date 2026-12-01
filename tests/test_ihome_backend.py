@@ -19,9 +19,8 @@ import tests.test_iair_backend as _iair_stubs  # noqa: E402, F401
 from custom_components.ihome import async_setup_entry  # noqa: E402
 from custom_components.ihome.const import (  # noqa: E402
     DOMAIN,
-    FLOORPLAN_DAY_URL_PATH,
-    FLOORPLAN_NIGHT_URL_PATH,
     FRONTEND_RESOURCE_URL,
+    FRONTEND_URL_PATH,
     HOME_3D_URL_PATH,
     THREE_JS_URL_PATH,
 )
@@ -121,8 +120,8 @@ class TestIHomeBackend(unittest.TestCase):
             self.assertEqual(extra_urls, [FRONTEND_RESOURCE_URL])
             self.assertEqual(hass._lovelace_resources.items[0]["url"], FRONTEND_RESOURCE_URL)
             registered_urls = [p.url_path for p in hass.http.static_paths]
-            self.assertIn(FLOORPLAN_DAY_URL_PATH, registered_urls)
-            self.assertIn(FLOORPLAN_NIGHT_URL_PATH, registered_urls)
+            self.assertEqual(len(registered_urls), 3)
+            self.assertIn(FRONTEND_URL_PATH, registered_urls)
             self.assertIn(THREE_JS_URL_PATH, registered_urls)
             self.assertIn(HOME_3D_URL_PATH, registered_urls)
 

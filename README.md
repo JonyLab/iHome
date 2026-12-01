@@ -36,7 +36,7 @@
 
 | 组件目录 | 版本 | HA 集成域 | 核心卡片 | 主要能力 |
 | --- | --- | --- | --- | --- |
-| [custom_components/ihome](custom_components/ihome) | `v1.2.13` | `ihome` | `ihome-floorplan-card`、`ihome-light-card`、`ihome-navbar` | Three.js r170 实时 3D 水晶玻璃数字孪生、2.5D 渲染回退、灯光 Bento 卡（色温 / RGB / 情景）、iOS 悬浮毛玻璃 5 Tab 底部栏 |
+| [custom_components/ihome](custom_components/ihome) | `v1.2.14` | `ihome` | `ihome-floorplan-card`、`ihome-light-card`、`ihome-navbar` | Three.js r170 实时 3D 水晶玻璃数字孪生、灯光 Bento 卡（色温 / RGB / 情景）、iOS 悬浮毛玻璃 5 Tab 底部栏 |
 | [custom_components/itherm](custom_components/itherm) | `v1.3.6` | `itherm` | `itherm-card` | 多房间地暖聚合（兼容 `xiaomi_home` / `xiaomi_miot` 并自动排除空调）、工作日/周末 24h 智能排程 + 手动接管暂停、Wi-Fi 防抖离家节能、交互历史曲线 |
 | [custom_components/iair](custom_components/iair) | `v1.0.1` | `iair` | `iair-card` | 空净（`fan.*` / `switch.*` + `select.*`）与青萍 / 米家传感器（PM2.5、CO₂、甲醛 HCHO）同区自动配对、滞回自动风速策略、OKLCH 色阶卡片 |
 | [themes/itherm_bento.yaml](themes/itherm_bento.yaml) | — | 主题 | `iTherm Bento` | 无边框 Neo-Modern Bento 主题，原生支持亮色 / 暗色自动切换与冷蓝→暖橙语义色阶 |
@@ -105,7 +105,6 @@ views:
     cards:
       - type: custom:ihome-floorplan-card
         title: 我的家
-        view_mode: 3d
         default_fullscreen: true   # 首页默认全屏；设为 false 可保持普通卡片形态
       - type: custom:ihome-navbar
 
@@ -148,7 +147,7 @@ views:
 <details>
 <summary><b>各卡片与导航栏自定义配置参数说明</b></summary>
 
-- **`ihome-floorplan-card`**：`title`（默认 `"我的家"`）、`view_mode`（`"3d"` 或 `"25d"`）、`default_fullscreen`（默认 `true`）、`engine_url`、`day_image`、`night_image`。
+- **`ihome-floorplan-card`**：`title`（默认 `"我的家"`）、`default_fullscreen`（默认 `true`）、`engine_url`。
 - **`ihome-navbar`**：可传 `hide_top_tabs: true`（默认隐藏原生顶部 Tab 栏）与自定义 `routes` 数组（`[{ id, label, icon, url }, ...]`）。
 - **`itherm-card`**：支持 `entity`（留空自动识别 `itherm_overview` 传感器）、`layout`（`grid`/`list`）、`columns`（`auto`/`1`/`2`/`3`）、`temp_step`、`show_chart`、`chart_hours`、`show_global_controls`。
 - **`iair-card`**：自动读取带 `iair_overview` 属性的总览传感器，也支持显式传入 `entity`。
@@ -159,12 +158,12 @@ views:
 
 ## 自定义你的 3D 户型指南
 
-仓库内置套内户型模版基于 **米制真实坐标（`1 unit = 1m`，`X`：西→东 `-6..+6`，`Z`：北→南 `-6.6..+6.4`）** 构建，你可以直接在本地零重启实时预览改造自己的家：
+仓库内置套内户型模版基于 **1:1 毫米级真实 CAD 坐标（`CAD_X0 = 6510`、`CAD_Z0 = 6975`、`cx` / `cz` 换算为米制）** 构建，你可以直接在本地零重启实时预览改造自己的家：
 
-1. **地板轮廓与墙体**：在 [custom_components/ihome/frontend/ihome-3d.js](custom_components/ihome/frontend/ihome-3d.js) 的 `_buildApartmentGeometry()` 中，通过 `addSlab(x, z, w, d)` 定义房屋地面块，通过 `addWall(x1, z1, x2, z2, h)` 绘制磨砂玻璃外墙与隔断墙，并用 `addWindowCurtain(...)` / `addWindowBeam(...)` 配置落地窗窗帘与光线投影。
-2. **房间元数据与相机机位**：修改 `ihome-3d.js` 中的 `ROOM_3D_CONFIG`（每个房间的 `center`、`labelPos`、`acPos`、`camera` 推近视角、`heatBounds`、`litBox`、净化器坐标 `purifierPos`），以及 [custom_components/ihome/frontend/ihome-cards.js](custom_components/ihome/frontend/ihome-cards.js) 中的 `FLOORPLAN_ROOMS`（房间 `id` 与实体/HA 区域关键词匹配规则 `match`）。
+1. **地板轮廓与墙体**：在 [custom_components/ihome/frontend/ihome-3d.js](custom_components/ihome/frontend/ihome-3d.js) 的 `_buildApartmentGeometry()` 中，通过 `slabPolyRaw` 多边形顶点定义一体成型底板，通过 `addWall(x1, z1, x2, z2, h)` / `addPolyline(...)` 绘制磨砂玻璃外墙与隔断墙，并用 `addWindowCurtain(...)` / `addWindowBeam(...)` 配置冰透蚀刻窗棂、纱帘与光线投影。
+2. **房间元数据与相机机位**：修改 `ihome-3d.js` 中的 `ROOM_3D_CONFIG`（每个房间的 `center`、`labelPos`、`acPos`、`camera` 推近视角、`heatBounds`、`litWalls` / `litFloor`、净化器坐标 `purifierPos`），以及 [custom_components/ihome/frontend/ihome-cards.js](custom_components/ihome/frontend/ihome-cards.js) 中的 `FLOORPLAN_ROOMS`（房间 `id` 与实体/HA 区域关键词匹配规则 `match`）。
 3. **家具与灯具绑定**：在 `ihome-3d.js` 的 `FIXTURE_3D_SPECS` 与 `addBed` / `addSofa` / `addDesk` 中摆放家具与灯位，并在 `ihome-cards.js` 的 `resolveLightFixturePos(light)` 映射实体名称到灯位类型。
-4. **地暖盘管路由（可选）**：在 `ihome-3d.js` 的 `_buildHeatingPipes()` 中按房间坐标矩形调整 `makeOrthogonalSpiral(x1, z1, x2, z2, step, leadPts)` 即可适配自家分集水器位置与回路分布。
+4. **地暖盘管路由（可选）**：在 `ihome-3d.js` 的 `_buildHeatingPipes()` 中调整 `makeCleanSpiral(...)` 与分集水器 `mfX` / `mfZ`，即可适配自家地暖回路分布。
 5. **本地零重启浏览器预览**：
 
 ```bash

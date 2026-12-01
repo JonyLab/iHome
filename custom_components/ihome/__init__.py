@@ -25,8 +25,6 @@ from .const import (
     CONF_TITLE,
     DEFAULT_TITLE,
     DOMAIN,
-    FLOORPLAN_DAY_URL_PATH,
-    FLOORPLAN_NIGHT_URL_PATH,
     FRONTEND_RESOURCE_URL,
     FRONTEND_URL_PATH,
     HOME_3D_URL_PATH,
@@ -215,8 +213,6 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
         card_file = frontend_dir / "ihome-cards.js"
         three_file = frontend_dir / "three.module.min.js"
         home3d_file = frontend_dir / "ihome-3d.js"
-        day_file = frontend_dir / "floorplan-day.jpg"
-        night_file = frontend_dir / "floorplan-night.jpg"
         static_specs: list[StaticPathConfig] = []
         if card_file.exists():
             static_specs.append(StaticPathConfig(FRONTEND_URL_PATH, str(card_file), False))
@@ -224,10 +220,6 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
             static_specs.append(StaticPathConfig(THREE_JS_URL_PATH, str(three_file), True))
         if home3d_file.exists():
             static_specs.append(StaticPathConfig(HOME_3D_URL_PATH, str(home3d_file), False))
-        if day_file.exists():
-            static_specs.append(StaticPathConfig(FLOORPLAN_DAY_URL_PATH, str(day_file), True))
-        if night_file.exists():
-            static_specs.append(StaticPathConfig(FLOORPLAN_NIGHT_URL_PATH, str(night_file), True))
 
         if static_specs:
             try:

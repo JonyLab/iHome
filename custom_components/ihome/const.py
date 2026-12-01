@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 DOMAIN = "ihome"
-VERSION = "1.2.13"
+VERSION = "1.2.14"
 
 FRONTEND_URL_PATH = "/ihome/ihome-cards.js"
 FRONTEND_RESOURCE_URL = f"{FRONTEND_URL_PATH}?v={VERSION}"
 THREE_JS_URL_PATH = "/ihome/three.module.min.js"
 HOME_3D_URL_PATH = "/ihome/ihome-3d.js"
-FLOORPLAN_DAY_URL_PATH = "/ihome/floorplan-day.jpg"
-FLOORPLAN_NIGHT_URL_PATH = "/ihome/floorplan-night.jpg"
 
 CONF_TITLE = "title"
 CONF_LIGHTS = "lights"

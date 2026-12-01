@@ -318,7 +318,7 @@ function loadInSandbox() {
 
 test("registers ihome-floorplan-card, ihome-light-card, and ihome-navbar custom elements", () => {
   const { hooks, registry, customCards } = loadInSandbox();
-  assert.equal(hooks.CARD_VERSION, "1.2.13");
+  assert.equal(hooks.CARD_VERSION, "1.2.14");
   assert.equal(hooks.DEFAULT_ROUTES.length, 5);
   assert.equal(hooks.DEFAULT_ROUTES[0].id, "home");
   assert.ok(registry.has("ihome-floorplan-card"));
@@ -330,7 +330,7 @@ test("registers ihome-floorplan-card, ihome-light-card, and ihome-navbar custom 
   );
 });
 
-test("maps 2.5D floorplan fixtures and merges itherm, iair, ihome, and person states", () => {
+test("maps 3D floorplan fixtures and merges itherm, iair, ihome, and person states", () => {
   const { hooks } = loadInSandbox();
   const fp = hooks.resolveFloorplanState({
     states: {
@@ -370,17 +370,7 @@ test("maps 2.5D floorplan fixtures and merges itherm, iair, ihome, and person st
   assert.equal(living.isHeating, true);
   assert.equal(living.lightsOn, 1);
   assert.equal(master.needsVentilation, true);
-
-  // Verify 3D perspective camera zoom math clamps strictly within bounds (zero corner bleed!)
-  for (const room of fp.rooms) {
-    const cam = hooks.computeRoomCameraTransform(room);
-    assert.ok(cam.scale >= 2.0 && cam.scale <= 2.6);
-    assert.ok(cam.pitch >= 20 && cam.pitch <= 30);
-    const maxShift = 50 * (1 - 1 / (cam.scale * 0.86));
-    assert.ok(Math.abs(cam.tx) <= maxShift + 0.05);
-    assert.ok(Math.abs(cam.ty) <= maxShift + 0.05);
-    assert.ok(cam.invScale > 0 && cam.invScale < 0.6);
-  }
+  assert.equal(hooks.computeRoomCameraTransform, undefined);
 });
 
 test("resolves live bottom tab badges and matches active HA Lovelace routes", () => {
@@ -467,7 +457,8 @@ test("floorplan defaults to fullscreen on home view with bottom navbar visible, 
   const Floorplan = registry.get("ihome-floorplan-card");
   const fp = new Floorplan();
   assert.equal(Floorplan.getStubConfig().default_fullscreen, true);
-  fp.setConfig({ view_mode: "25d" });
+  fp._init3D = () => {};
+  fp.setConfig({});
   fp.isConnected = true;
   fp.connectedCallback();
 
@@ -478,6 +469,10 @@ test("floorplan defaults to fullscreen on home view with bottom navbar visible, 
   assert.ok(fsPortal);
   assert.ok(fsPortal.shadowRoot.querySelector(".fp-fs-shell").classList.contains("has-navbar"));
   assert.ok(getPortal().style.cssText.includes("z-index:10005"));
+  assert.ok(!fp.shadowRoot.innerHTML.includes("toggle-view-mode"));
+  assert.ok(!fp.shadowRoot.innerHTML.includes("fp-25d-layer"));
+  assert.ok(!fsPortal.shadowRoot.innerHTML.includes("toggle-view-mode"));
+  assert.ok(!fsPortal.shadowRoot.innerHTML.includes("fp-25d-layer"));
 
   // Syncs iOS Companion App native status bar CSS vars & theme-update message to match active fullscreen sky
   const externalMessages = [];
@@ -487,8 +482,6 @@ test("floorplan defaults to fullscreen on home view with bottom navbar visible, 
     auth: { external: { fireMessage: (msg) => externalMessages.push(msg) } },
   };
   fp.hass = fakeHass;
-  fp._init3D = () => {};
-  fp._viewMode = "3d";
   fp._atmosphereOverride = "rain";
   fp._render();
   assert.equal(document.documentElement.style.getPropertyValue("--app-header-background-color"), "#4a627d");

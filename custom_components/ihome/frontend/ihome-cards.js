@@ -1,6 +1,6 @@
 /* iHome Cards — Neo-Modern Bento Lighting Card & iOS Frosted-Glass Bottom Tab Bar */
 (() => {
-  const CARD_VERSION = "1.2.13";
+  const CARD_VERSION = "1.2.14";
   const LIGHT_CARD_TAG = "ihome-light-card";
   const NAVBAR_TAG = "ihome-navbar";
   const FLOORPLAN_TAG = "ihome-floorplan-card";
@@ -1699,7 +1699,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 3. Interactive 2.5D Architectural Home View (<ihome-floorplan-card>)
+  // 3. Interactive 3D Architectural Home View (<ihome-floorplan-card>)
   // ---------------------------------------------------------------------------
 
   const FLOORPLAN_ROOMS = [
@@ -1707,68 +1707,27 @@
       id: "主卧",
       match: ["主卧", "master"],
       pin: { x: 25.5, y: 19.5 },
-      zoom: { cx: 26.5, cy: 20.5, scale: 2.28, pitch: 22, yaw: 5 },
-      heatRect: { x: 11.5, y: 8.5, w: 26.5, h: 22.5 },
       airPoint: { x: 16.5, y: 24.5 },
     },
     {
       id: "儿童房",
       match: ["儿童房", "次卧", "kids"],
       pin: { x: 71.0, y: 24.5 },
-      zoom: { cx: 70.5, cy: 27.5, scale: 2.28, pitch: 22, yaw: -6 },
-      heatRect: { x: 61.5, y: 17.0, w: 21.0, h: 22.0 },
       airPoint: { x: 66.0, y: 34.0 },
     },
     {
       id: "书房",
       match: ["书房", "study"],
       pin: { x: 27.0, y: 42.5 },
-      zoom: { cx: 27.0, cy: 42.0, scale: 2.32, pitch: 23, yaw: 5 },
-      heatRect: { x: 12.0, y: 33.5, w: 27.5, h: 17.0 },
       airPoint: { x: 17.5, y: 45.5 },
     },
     {
       id: "客厅",
       match: ["客厅", "living"],
       pin: { x: 29.0, y: 65.5 },
-      zoom: { cx: 29.0, cy: 64.5, scale: 2.25, pitch: 24, yaw: 5 },
-      heatRect: { x: 13.0, y: 52.5, w: 30.0, h: 26.5 },
       airPoint: null,
     },
   ];
-
-  function computeRoomCameraTransform(room) {
-    if (!room || !room.zoom) {
-      return {
-        scale: 1,
-        tx: 0,
-        ty: 0,
-        pitch: 0,
-        yaw: 0,
-        invScale: 1,
-        css: "rotateX(0deg) rotateY(0deg) scale(1) translate3d(0%, 0%, 0px)",
-      };
-    }
-    const scale = clamp(safeNumber(room.zoom.scale) ?? 2.3, 1.2, 3.0);
-    const cx = clamp(safeNumber(room.zoom.cx) ?? 50, 0, 100);
-    const cy = clamp(safeNumber(room.zoom.cy) ?? 50, 0, 100);
-    const pitch = clamp(safeNumber(room.zoom.pitch) ?? 24, 0, 35);
-    const yaw = clamp(safeNumber(room.zoom.yaw) ?? 0, -15, 15);
-    // With transform-origin: 50% 50%, clamp translate so 3D perspective pitch never exposes empty stage corners
-    const maxShift = 50 * Math.max(0, 1 - 1 / (scale * 0.86));
-    const tx = Number(clamp(50 - cx, -maxShift, maxShift).toFixed(2));
-    const ty = Number(clamp(50 - cy, -maxShift, maxShift).toFixed(2));
-    const invScale = Number((1 / scale).toFixed(4));
-    return {
-      scale,
-      tx,
-      ty,
-      pitch,
-      yaw,
-      invScale,
-      css: `rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${scale}) translate3d(${tx}%, ${ty}%, 0px)`,
-    };
-  }
 
   // Pinpoint fixture positions matching the exact 1024x1024 architectural render
   function resolveLightFixturePos(light) {
@@ -2114,19 +2073,7 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
-    .scene-toggle {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--fp-sub-bg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      flex-shrink: 0;
-    }
-
-    /* 2.5D -> 3D Perspective Flyover Canvas */
+    /* Real-Time 3D WebGL Stage Canvas */
     .fp-stage {
       position: relative;
       width: 100%;
@@ -2135,41 +2082,6 @@
       overflow: hidden;
       background: #e5e7eb;
       user-select: none;
-      perspective: 820px;
-      perspective-origin: 50% 48%;
-    }
-    .fp-stage.night { background: #14171f; }
-
-    .fp-stage::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: 22px;
-      pointer-events: none;
-      z-index: 6;
-      opacity: 0;
-      transition: opacity 0.45s ease;
-      box-shadow: inset 0 0 46px rgba(0, 0, 0, 0.24);
-    }
-    .fp-stage.zoomed::after { opacity: 1; }
-    .fp-stage.night.zoomed::after {
-      box-shadow: inset 0 0 58px rgba(0, 0, 0, 0.56);
-    }
-
-    .fp-camera {
-      position: absolute;
-      inset: 0;
-      transform-origin: 50% 50%;
-      transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .fp-hit-zone {
-      position: absolute;
-      border-radius: 14px;
-      background: transparent;
-      z-index: 2;
     }
 
     .fp-back-btn {
@@ -2192,164 +2104,6 @@
       transition: transform 0.12s ease;
     }
     .fp-back-btn:active { transform: scale(0.95); }
-
-    .fp-zoom-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      z-index: 8;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--fp-glass);
-      backdrop-filter: blur(16px) saturate(180%);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), inset 0 0 0 0.75px var(--fp-glass-border);
-      color: var(--fp-muted);
-      font-size: 11px;
-      font-weight: 650;
-      pointer-events: none;
-    }
-
-    .fp-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-
-    .fp-fx-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    @keyframes fpBreathe {
-      0%, 100% { opacity: 0.62; transform: scale(1); }
-      50% { opacity: 0.92; transform: scale(1.03); }
-    }
-
-    @keyframes fpRipple {
-      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0.85; }
-      100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
-    }
-
-    .heat-aura {
-      position: absolute;
-      border-radius: 18px;
-      background: radial-gradient(circle at center, rgba(249, 115, 22, 0.34) 0%, rgba(251, 146, 60, 0.16) 55%, rgba(249, 115, 22, 0) 100%);
-      animation: fpBreathe 3.6s ease-in-out infinite;
-    }
-
-    .light-bloom {
-      position: absolute;
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-      transition: opacity 0.3s ease;
-      filter: blur(8px);
-    }
-
-    .air-ripple {
-      position: absolute;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: 2px solid rgba(23, 206, 169, 0.78);
-      animation: fpRipple 2.8s ease-out infinite;
-    }
-    .air-ripple.warn {
-      border-color: rgba(245, 158, 11, 0.88);
-    }
-
-    /* Floating Glass Room Pins */
-    .room-pin {
-      position: absolute;
-      transform: translate(-50%, -50%) scale(var(--inv-scale, 1));
-      padding: 4px 7px;
-      border-radius: 12px;
-      background: var(--fp-glass);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), inset 0 0 0 0.75px var(--fp-glass-border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.5px;
-      min-width: 58px;
-      transition: transform 0.2s ease, opacity 0.25s ease, box-shadow 0.15s ease;
-      z-index: 3;
-    }
-    .room-pin.dimmed {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .room-pin:active { transform: translate(-50%, -50%) scale(calc(var(--inv-scale, 1) * 0.94)); }
-    .room-pin.selected {
-      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28), inset 0 0 0 1.6px #007aff;
-    }
-    :host(.is-dark) .room-pin.selected {
-      box-shadow: 0 6px 18px rgba(56, 163, 255, 0.32), inset 0 0 0 1.6px #38a3ff;
-    }
-
-    .pin-top {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 10.5px;
-      font-weight: 750;
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-    .pin-dots {
-      display: inline-flex;
-      gap: 2px;
-      align-items: center;
-    }
-    .pin-dot {
-      width: 4.5px;
-      height: 4.5px;
-      border-radius: 50%;
-    }
-    .pin-val {
-      font-size: 9.5px;
-      font-weight: 650;
-      color: var(--fp-muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      line-height: 1.1;
-    }
-
-    /* Direct Tappable Lamp Hotspots (3D elevated billboards with parallax depth!) */
-    .lamp-pin {
-      position: absolute;
-      transform: translate(-50%, -50%) translateZ(var(--pin-z, 0px)) rotateX(var(--pin-rx, 0deg)) rotateY(var(--pin-ry, 0deg)) scale(var(--inv-scale, 1));
-      padding: 5px 9px;
-      border-radius: 999px;
-      background: var(--fp-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), inset 0 0 0 1px var(--fp-glass-border);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--fp-muted);
-      font-size: 10.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      z-index: 4;
-      transition: transform 0.2s ease;
-    }
-    .lamp-pin.compact {
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      justify-content: center;
-    }
-    .lamp-pin:active { transform: translate(-50%, -50%) translateZ(var(--pin-z, 0px)) rotateX(var(--pin-rx, 0deg)) rotateY(var(--pin-ry, 0deg)) scale(calc(var(--inv-scale, 1) * 0.92)); }
-    .lamp-pin svg { width: 13px; height: 13px; flex-shrink: 0; }
 
     /* Interactive Room Quick-Control Drawer */
     .room-drawer {
@@ -2580,22 +2334,6 @@
       pointer-events: none;
     }
 
-    .mode-pill-mini {
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--fp-sub-bg);
-      color: var(--fp-text);
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .fp-25d-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-    }
-
     .light-chip.on {
       color: var(--fp-text);
       box-shadow: inset 0 0 0 1.4px rgba(245, 184, 46, 0.55);
@@ -2710,22 +2448,6 @@
         pointer-events: none;
       }
       .fp-fs-mood-wrap .fp-mood-bar { pointer-events: auto; }
-    }
-
-    .fp-fs-glass-pill {
-      height: 29px;
-      padding: 0 10px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.36);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .fp-fs-close-btn {
@@ -3032,10 +2754,7 @@
       this._layer = "all"; // all | lights | heating | air
       this._selectedRoomId = "客厅";
       this._zoomedRoomId = null;
-      this._viewMode = "3d"; // "3d" (True WebGL Three.js) | "25d" (Photorealistic 2.5D render)
       this._atmosphereOverride = null; // null (auto) | "night" | "sunny" | "sunset" | "rain"
-      this._sceneOverride = null; // for 2.5D fallback: null | "day" | "night"
-      this._lastCameraCss = "rotateX(0deg) rotateY(0deg) scale(1) translate3d(0%, 0%, 0px)";
       this._domBuilt = false;
       this._scene3d = null;
       this._loading3d = false;
@@ -3060,23 +2779,19 @@
     }
 
     static getStubConfig() {
-      return { title: "我的家", view_mode: "3d", default_fullscreen: true };
+      return { title: "我的家", default_fullscreen: true };
     }
 
     setConfig(config) {
       this._config = {
         title: "我的家",
-        view_mode: "3d",
         default_fullscreen: config?.default_fullscreen !== false,
         engine_url: "/ihome/ihome-3d.js?v=" + CARD_VERSION,
-        day_image: "/ihome/floorplan-day.jpg",
-        night_image: "/ihome/floorplan-night.jpg",
         ...(config || {}),
       };
       this._configured = true;
-      this._viewMode = this._config.view_mode === "25d" ? "25d" : "3d";
       this._ensureDom();
-      if (this._viewMode === "3d" && this.isConnected) this._init3D();
+      if (this.isConnected) this._init3D();
       this._render();
       if (!this._isFullscreen && !this._userExitedFullscreen && this._isEligibleForAutoFullscreen()) {
         this._setFullscreen(true);
@@ -3094,7 +2809,7 @@
         window.addEventListener("location-changed", this._onRouteChange);
         window.addEventListener("popstate", this._onRouteChange);
       }
-      if (this._configured && this._viewMode === "3d") this._init3D();
+      if (this._configured) this._init3D();
       if (typeof ResizeObserver !== "undefined" && !this._resizeObserver) {
         this._resizeObserver = new ResizeObserver(() => {
           if (this._scene3d) this._scene3d.resize();
@@ -3161,12 +2876,6 @@
       );
     }
 
-    _isNightScene() {
-      if (this._sceneOverride === "day") return false;
-      if (this._sceneOverride === "night") return true;
-      return this._isDark();
-    }
-
     _callService(domain, service, data) {
       if (this._hass && typeof this._hass.callService === "function") {
         this._hass.callService(domain, service, data);
@@ -3184,7 +2893,6 @@
           <div class="fp-stage-mount">
             <div class="fp-stage">
               <div class="fp-webgl-host"></div>
-              <div class="fp-25d-layer" style="display:none;"></div>
               <div class="fp-overlay-slot"></div>
               <div class="fp-hud-slot"></div>
             </div>
@@ -3315,7 +3023,7 @@
     }
 
     async _init3D() {
-      if (this._scene3d || this._loading3d || this._viewMode !== "3d") return;
+      if (this._scene3d || this._loading3d) return;
       if (typeof window === "undefined" || !this._stageEl) return;
       const host = this._stageEl.querySelector(".fp-webgl-host");
       if (!host) return;
@@ -3323,7 +3031,7 @@
       try {
         const url = this._config.engine_url || `/ihome/ihome-3d.js?v=${CARD_VERSION}`;
         const mod = await import(url);
-        if (this._viewMode !== "3d" || !this.isConnected) {
+        if (!this.isConnected) {
           this._loading3d = false;
           return;
         }
@@ -3350,16 +3058,14 @@
         this._scene3d.updateState(fp, this._layer);
         if (this._zoomedRoomId) this._scene3d.focusRoom(this._zoomedRoomId);
       } catch (err) {
-        console.warn("[iHome 3D] fallback to 2.5D mode:", err);
-        this._viewMode = "25d";
-        this._render();
+        console.warn("[iHome 3D] failed to load WebGL scene:", err);
       } finally {
         this._loading3d = false;
       }
     }
 
     _syncProjectedPositions() {
-      if (this._viewMode !== "3d" || !this._stageEl) return;
+      if (!this._stageEl) return;
       const overlay = this._stageEl.querySelector(".fp-overlay-slot");
       if (!overlay) return;
       const hasNav = ACTIVE_NAVBARS.size > 0 && !isHaEditMode();
@@ -3381,30 +3087,6 @@
       syncGroup("[data-proj-purifier]", this._projected.purifiers, 16, 17, 83);
       syncGroup("[data-proj-ac]", this._projected.acs, 14, 15, 85);
       syncGroup("[data-proj-fixture]", this._projected.fixtures, 15, 13, 87);
-    }
-
-    _renderPinSub(room) {
-      if (this._layer === "lights") {
-        if (room.lights.length === 0) return "无主灯";
-        return room.lightsOn > 0 ? `${room.lightsOn}/${room.lights.length} 灯开` : "灯已关";
-      }
-      if (this._layer === "heating") {
-        if (!room.therm) return room.temp != null ? `${room.temp}°` : "--";
-        const tgt = safeNumber(room.therm.target_temperature);
-        return `${room.temp ?? "--"}°${room.thermOn && tgt != null ? ` → ${tgt}°` : " · 关"}`;
-      }
-      if (this._layer === "air") {
-        if (!room.air) return room.temp != null ? `${room.temp}°` : "--";
-        const parts = [];
-        if (room.pm25 != null) parts.push(`PM ${room.pm25}`);
-        if (room.co2 != null) parts.push(`CO₂ ${room.co2}`);
-        return parts.join(" · ") || "监测中";
-      }
-      const parts = [];
-      if (room.temp != null) parts.push(`${room.temp}°`);
-      if (room.pm25 != null) parts.push(`PM${room.pm25}`);
-      else if (room.lightsOn > 0) parts.push(`${room.lightsOn}灯开`);
-      return parts.join(" · ") || "正常";
     }
 
     _renderDrawer(fp, room) {
@@ -3539,7 +3221,6 @@
       if (!root) return;
 
       const fp = resolveFloorplanState(this._hass);
-      const isNight = this._isNightScene();
       const selectedRoom = fp.rooms.find((r) => r.id === this._selectedRoomId) || fp.rooms[0];
       const zoomedRoom = this._zoomedRoomId
         ? fp.rooms.find((r) => r.id === this._zoomedRoomId) || null
@@ -3599,39 +3280,35 @@
                 )
                 .join("")}
             </div>
-            <button class="mode-pill-mini" data-fp-action="toggle-view-mode" title="切换真 3D 玻璃模型 / 2.5D 渲染图">${this._viewMode === "3d" ? "3D" : "2.5D"}</button>
           </div>
         `;
       }
 
-      // 3. Stage & 3D / 2.5D Canvas (uses direct _stageEl ref so Fullscreen portal reparenting is seamless!)
+      // 3. Stage & 3D WebGL Canvas (uses direct _stageEl ref so Fullscreen portal reparenting is seamless!)
       const stage = this._stageEl || root.querySelector(".fp-stage");
       const webglHost = stage?.querySelector(".fp-webgl-host");
-      const layer25d = stage?.querySelector(".fp-25d-layer");
       const overlaySlot = stage?.querySelector(".fp-overlay-slot");
       const hudSlot = stage?.querySelector(".fp-hud-slot");
       const isFs = this._isFullscreen;
 
-      if (this._viewMode === "3d") {
-        if (stage) {
-          stage.className = `fp-stage ${atmId === "night" ? "night" : ""} ${isFs ? "is-fullscreen" : ""}`;
-          stage.style.background = ATMOSPHERE_BG[atmId] || ATMOSPHERE_BG.night;
-        }
-        if (isFs) {
-          const topHex = ATMOSPHERE_TOP_HEX[atmId] || "#09101c";
-          const fsShell = this._fsPortal?.shadowRoot?.querySelector?.(".fp-fs-shell");
-          setInlineStyleProp(fsShell, "--fp-fs-bg", topHex);
-          syncNativeStatusBarColor(topHex, "#ffffff", this._hass);
-        }
-        if (webglHost) webglHost.style.display = "block";
-        if (layer25d) layer25d.style.display = "none";
+      if (stage) {
+        stage.className = `fp-stage ${atmId === "night" ? "night" : ""} ${isFs ? "is-fullscreen" : ""}`;
+        stage.style.background = ATMOSPHERE_BG[atmId] || ATMOSPHERE_BG.night;
+      }
+      if (isFs) {
+        const topHex = ATMOSPHERE_TOP_HEX[atmId] || "#09101c";
+        const fsShell = this._fsPortal?.shadowRoot?.querySelector?.(".fp-fs-shell");
+        setInlineStyleProp(fsShell, "--fp-fs-bg", topHex);
+        syncNativeStatusBarColor(topHex, "#ffffff", this._hass);
+      }
+      if (webglHost) webglHost.style.display = "block";
 
-        if (this._scene3d) {
-          this._scene3d.setAtmosphere(atmId);
-          this._scene3d.updateState(fp, this._layer);
-        } else if (this._configured) {
-          this._init3D();
-        }
+      if (this._scene3d) {
+        this._scene3d.setAtmosphere(atmId);
+        this._scene3d.updateState(fp, this._layer);
+      } else if (this._configured) {
+        this._init3D();
+      }
 
         // Render Xiaomi-style non-blocking 3D micro-indicators (ZERO bulky room cards blocking furniture!)
         const hasNav = ACTIVE_NAVBARS.size > 0 && !isHaEditMode();
@@ -3815,7 +3492,6 @@
                 <div class="fp-fs-left">${leftHudHtml}</div>
                 <div class="fp-fs-mood-wrap">${moodBarHtml}</div>
                 <div class="fp-fs-actions">
-                  <button class="fp-fs-glass-pill" data-fp-action="toggle-view-mode" title="切换 3D / 2.5D">3D</button>
                   <button class="fp-fs-close-btn" data-fp-action="toggle-fullscreen" aria-label="收起全屏" title="收起为卡片视图">${ICON_SHRINK}</button>
                 </div>
               </div>`
@@ -3824,104 +3500,6 @@
                ${!isZoomed ? `<span class="fp-hint-pill">拖动 360° 旋转 · 点击房间拉近</span>` : ""}
                <button class="fp-fs-btn" data-fp-action="toggle-fullscreen" aria-label="全屏显示" title="全屏显示">${ICON_EXPAND}</button>`;
         }
-      } else {
-        // 2.5D Photorealistic Fallback Mode
-        if (webglHost) webglHost.style.display = "none";
-        if (overlaySlot) overlaySlot.innerHTML = "";
-        if (layer25d) layer25d.style.display = "block";
-
-        const cam = computeRoomCameraTransform(zoomedRoom);
-        const shouldAnimateCam = cam.css !== this._lastCameraCss;
-        const initialCamCss = shouldAnimateCam ? this._lastCameraCss : cam.css;
-
-        if (stage) {
-          stage.className = `fp-stage ${isNight ? "night" : ""} ${isZoomed ? "zoomed" : ""} ${isFs ? "is-fullscreen" : ""}`;
-          stage.style.background = isNight ? "#14171f" : "#e5e7eb";
-          stage.style.setProperty("--inv-scale", String(cam.invScale));
-          stage.style.setProperty("--pin-z", isZoomed ? "24px" : "0px");
-          stage.style.setProperty("--pin-rx", isZoomed ? `${-Math.round(cam.pitch * 0.8)}deg` : "0deg");
-          stage.style.setProperty("--pin-ry", isZoomed ? `${-Math.round(cam.yaw * 0.8)}deg` : "0deg");
-        }
-        if (isFs) {
-          const topHex = isNight ? "#14171f" : "#e5e7eb";
-          const fsShell = this._fsPortal?.shadowRoot?.querySelector?.(".fp-fs-shell");
-          setInlineStyleProp(fsShell, "--fp-fs-bg", topHex);
-          syncNativeStatusBarColor(topHex, isNight ? "#ffffff" : "#111318", this._hass);
-        }
-
-        const showLightsFx = this._layer === "all" || this._layer === "lights";
-        const showHeatFx = this._layer === "all" || this._layer === "heating";
-        const showAirFx = this._layer === "all" || this._layer === "air";
-
-        const lightBloomsHtml = showLightsFx
-          ? fp.fixtures
-              .filter((f) => f.light.available && f.light.is_on)
-              .map((f) => {
-                const [r, g, b] = getLightAccentRgb(f.light);
-                const briFactor = clamp((f.light.brightness_pct || 70) / 100, 0.35, 1);
-                const size = f.radius * 2;
-                const alphaCore = isNight ? (0.58 * briFactor).toFixed(2) : (0.34 * briFactor).toFixed(2);
-                const alphaMid = isNight ? (0.26 * briFactor).toFixed(2) : (0.14 * briFactor).toFixed(2);
-                const blend = isNight ? "screen" : "normal";
-                return `<div class="light-bloom" style="left:${f.x}%;top:${f.y}%;width:${size}%;height:${size}%;mix-blend-mode:${blend};background:radial-gradient(circle, rgba(${r},${g},${b},${alphaCore}) 0%, rgba(${r},${g},${b},${alphaMid}) 46%, rgba(${r},${g},${b},0) 76%);"></div>`;
-              })
-              .join("")
-          : "";
-        const heatAurasHtml = showHeatFx
-          ? fp.rooms
-              .filter((r) => r.isHeating)
-              .map((r) => `<div class="heat-aura" style="left:${r.heatRect.x}%;top:${r.heatRect.y}%;width:${r.heatRect.w}%;height:${r.heatRect.h}%;"></div>`)
-              .join("")
-          : "";
-        const airRipplesHtml = showAirFx
-          ? fp.rooms
-              .filter((r) => r.airPoint && (r.purifierOn || r.needsVentilation))
-              .map((r) => `<div class="air-ripple ${r.needsVentilation ? "warn" : ""}" style="left:${r.airPoint.x}%;top:${r.airPoint.y}%;"></div>`)
-              .join("")
-          : "";
-
-        if (layer25d) {
-          layer25d.innerHTML = `
-            <div class="fp-camera" style="transform:${initialCamCss};">
-              <img class="fp-img" src="${escapeHtml(this._config.day_image)}" alt="2.5D 日间户型" style="opacity:${isNight ? 0 : 1};" />
-              <img class="fp-img" src="${escapeHtml(this._config.night_image)}" alt="2.5D 夜间户型" style="opacity:${isNight ? 1 : 0};" />
-              <div class="fp-fx-layer">${heatAurasHtml}${lightBloomsHtml}${airRipplesHtml}</div>
-              ${fp.rooms
-                .map(
-                  (room) => `
-                  <button class="room-pin ${room.id === selectedRoom?.id ? "selected" : ""} ${isZoomed && room.id !== zoomedRoom.id ? "dimmed" : ""}" style="left:${room.pin.x}%;top:${room.pin.y}%;" data-fp-action="zoom-room" data-room="${escapeHtml(room.id)}">
-                    <span class="pin-top"><span>${escapeHtml(room.id)}</span></span>
-                    <span class="pin-val">${escapeHtml(this._renderPinSub(room))}</span>
-                  </button>`
-                )
-                .join("")}
-            </div>
-          `;
-          if (shouldAnimateCam) {
-            this._lastCameraCss = cam.css;
-            const camEl = layer25d.querySelector(".fp-camera");
-            if (camEl && typeof requestAnimationFrame === "function") {
-              requestAnimationFrame(() => requestAnimationFrame(() => { camEl.style.transform = cam.css; }));
-            } else if (camEl) {
-              camEl.style.transform = cam.css;
-            }
-          }
-        }
-        if (hudSlot) {
-          hudSlot.innerHTML = isFs
-            ? `<div class="fp-fs-topbar">
-                <div class="fp-fs-left">${isZoomed ? `<button class="fp-back-btn" data-fp-action="zoom-out">‹ 返回全屋</button>` : `<span class="fp-weather-hud">${escapeHtml(this._config.title || "我的家")} · 2.5D</span>`}</div>
-                <div class="fp-fs-actions">
-                  <button class="fp-fs-glass-pill" data-fp-action="toggle-scene">${isNight ? "☾ 夜景" : "☀ 日景"}</button>
-                  <button class="fp-fs-glass-pill" data-fp-action="toggle-view-mode">2.5D</button>
-                  <button class="fp-fs-close-btn" data-fp-action="toggle-fullscreen" aria-label="收起全屏" title="收起为卡片视图">${ICON_SHRINK}</button>
-                </div>
-              </div>`
-            : `${isZoomed ? `<button class="fp-back-btn" data-fp-action="zoom-out">‹ 返回全屋</button>` : ""}
-               <button class="scene-toggle" style="position:absolute;top:10px;right:10px;" data-fp-action="toggle-scene">${isNight ? "☾" : "☀"}</button>
-               <button class="fp-fs-btn" data-fp-action="toggle-fullscreen" aria-label="全屏显示" title="全屏显示">${ICON_EXPAND}</button>`;
-        }
-      }
 
       // 4. Drawer Slot (normal card) & Collapsible Floating Glass Dock (fullscreen portal)
       const drawerSlot = root.querySelector(".fp-drawer-slot");
@@ -3993,17 +3571,10 @@
               this._atmosphereOverride = el.dataset.atm;
               this._scene3d?.setAtmosphere(el.dataset.atm);
               this._render();
-            } else if (act === "toggle-view-mode") {
-              this._viewMode = this._viewMode === "3d" ? "25d" : "3d";
-              if (this._viewMode === "3d") this._init3D();
-              this._render();
             } else if (act === "toggle-fullscreen") {
               this._setFullscreen(!this._isFullscreen, { userInitiated: this._isFullscreen });
             } else if (act === "toggle-fs-collapse") {
               this._fsDrawerCollapsed = !this._fsDrawerCollapsed;
-              this._render();
-            } else if (act === "toggle-scene") {
-              this._sceneOverride = this._isNightScene() ? "day" : "night";
               this._render();
             } else if (act === "toggle-light") {
               const eid = el.dataset.eid;
@@ -4071,8 +3642,8 @@
   if (!window.customCards.some((c) => c.type === FLOORPLAN_TAG)) {
     window.customCards.push({
       type: FLOORPLAN_TAG,
-      name: "iHome 2.5D 全屋户型视图",
-      description: "基于真实户型的日/夜双模 2.5D 建筑模型视图，实时联动灯光光晕、地暖热感、空气质量与分房快捷控制",
+      name: "iHome 3D 全屋数字孪生视图",
+      description: "基于 Three.js 实时渲染的全屋 3D 水晶玻璃数字孪生视图，联动灯光、地暖、空调与空气净化控制",
       preview: true,
     });
   }
@@ -4103,6 +3674,5 @@
     matchActiveRoute,
     resolveLightFixturePos,
     resolveFloorplanState,
-    computeRoomCameraTransform,
   };
 })();
