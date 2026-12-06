@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iHome REQ-011 离线虚构户型</title><style>body{margin:0;background:#0b1625;color:#e2e8f0;font:15px system-ui}main{max-width:1160px;margin:auto;padding:16px}button{padding:10px;margin:5px}h1{font-size:22px}ihome-floorplan-card{display:block;max-width:840px}a{color:#7dd3fc}</style><main><h1>iHome · 声明式户型离线验证</h1><p>仅虚构两房、虚构实体，无真实 HA 服务。导入、编辑、导出均不控制设备。</p><button id="toggle">切换虚构灯状态</button><span id="calls">HA 服务调用：0</span><h2>2D 配置器</h2><ihome-floorplan-editor></ihome-floorplan-editor><h2>卡片本地 JSON → 3D</h2><ihome-floorplan-card></ihome-floorplan-card></main><script type="module">
+import '/ihome/ihome-cards.js';
+import '/ihome/floorplan-editor.js';
+import {createExample} from '/ihome/floorplan-model.js';
+window.serviceCalls=[];window.mockHass={states:{'light.example':{state:'on',attributes:{}},'sensor.example':{state:'21.5',attributes:{unit_of_measurement:'°C'}}},themes:{darkMode:true},callService(...args){window.serviceCalls.push(args);document.querySelector('#calls').textContent=`HA 服务调用：${window.serviceCalls.length}`;}};
+const card=document.querySelector('ihome-floorplan-card');card.setConfig({default_fullscreen:false,floorplan_url:'/ihome/floorplan-example.json'});card.hass=window.mockHass;
+document.querySelector('#toggle').onclick=()=>{const p=createExample();p.devices[0].entityId='light.example';p.devices[3].entityId='sensor.example';window.mockHass.states['light.example'].state=window.mockHass.states['light.example'].state==='on'?'off':'on';card.setConfig({default_fullscreen:false,floorplan:p});card.hass=window.mockHass;};
+window.fixtureReady=true;
+</script></html>

@@ -4567,7 +4567,20 @@
         this._layers = { ...this._layers, controls: false };
       }
       this._configured = true;
+      this._customRevision = (this._customRevision || 0) + 1;
+      this._customElement?.remove();
+      this._customElement = null;
+      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
+        if (this._isFullscreen) this._setFullscreen(false, { userInitiated: false });
+        this._scene3d?.dispose();
+        this._scene3d = null;
+      }
       this._ensureDom();
+      if (this._stageEl && this._config.floorplan === undefined && this._config.floorplan_url === undefined) {
+        this._stageEl.style.aspectRatio = '';
+        this._stageEl.style.height = '';
+        this._stageEl.style.overflow = '';
+      }
       if (this.isConnected) this._init3D();
       this._render();
       if (!this._isFullscreen && !this._userExitedFullscreen && this._isEligibleForAutoFullscreen()) {
@@ -4686,7 +4699,7 @@
     }
 
     _isEligibleForAutoFullscreen() {
-      if (!this.isConnected || !this._configured || this._config.default_fullscreen === false || isHaEditMode()) {
+      if (!this.isConnected || !this._configured || this._config.floorplan !== undefined || this._config.floorplan_url !== undefined || this._config.default_fullscreen === false || isHaEditMode()) {
         return false;
       }
       let n = this;
@@ -4803,6 +4816,7 @@
     }
 
     async _init3D() {
+      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) return;
       if (this._scene3d || this._loading3d) return;
       if (typeof window === "undefined" || !this._stageEl) return;
       const host = this._stageEl.querySelector(".fp-webgl-host");
@@ -4811,7 +4825,7 @@
       try {
         const url = this._config.engine_url || `/ihome/ihome-3d.js?v=${CARD_VERSION}`;
         const mod = await import(url);
-        if (!this.isConnected) {
+        if (!this.isConnected || this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
           this._loading3d = false;
           return;
         }
@@ -5390,11 +5404,44 @@
       `;
     }
 
+    async _renderConfiguredFloorplan() {
+      if (this._customElement) { this._customElement.hass = this._hass; return; }
+      if (this._customLoading) return;
+      const revision = this._customRevision;
+      this._customLoading = true;
+      try {
+        await import('/ihome/floorplan-editor.js');
+        if (revision !== this._customRevision || !this.isConnected) return;
+        const child = document.createElement('ihome-configured-floorplan');
+        child.setSource(this._config);
+        child.hass = this._hass;
+        this._customElement = child;
+        const host = this._stageEl.querySelector('.fp-webgl-host');
+        this._stageEl.style.aspectRatio = 'auto';
+        this._stageEl.style.height = '680px';
+        this._stageEl.style.overflow = 'auto';
+        host.replaceChildren(child);
+      } catch (e) {
+        const host = this._stageEl?.querySelector('.fp-webgl-host');
+        if (host) host.textContent = `配置器模块加载失败：${e.message}`;
+      } finally {
+        this._customLoading = false;
+        if (revision !== this._customRevision && this.isConnected && (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined)) this._renderConfiguredFloorplan();
+      }
+    }
+
     _render() {
       if (this._controlGesture) return;
       this._ensureDom();
       const root = this.shadowRoot;
       if (!root) return;
+      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
+        for (const slot of ['.fp-header-slot', '.fp-controls-slot', '.fp-drawer-slot', '.fp-overlay-slot', '.fp-hud-slot']) {
+          const element = root.querySelector(slot); if (element) element.innerHTML = '';
+        }
+        this._renderConfiguredFloorplan();
+        return;
+      }
 
       const showLights = Boolean(this._layers.lights);
       const showHeat = Boolean(this._layers.heating);
