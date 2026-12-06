@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "配置 iAir 空气质量与净化托管",
+        "description": "已自动发现空气净化器与同区域空气检测仪，选择需要纳入管理的房间。",
+        "data": {
+          "title": "看板标题",
+          "selected_rooms": "选择房间设备",
+          "poll_interval": "兜底轮询间隔（秒）"
+        }
+      },
+      "room_names": {
+        "title": "确认各房间显示名称",
+        "description": "可自定义每个房间在卡片上显示的名称。"
+      }
+    },
+    "error": {
+      "no_rooms_selected": "请至少选择一个房间。"
+    },
+    "abort": {
+      "no_devices_found": "未在 Home Assistant 中发现空气净化器或空气质量传感器。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "调整 iAir 房间配置",
+        "data": {
+          "title": "看板标题",
+          "poll_interval": "兜底轮询间隔（秒）",
+          "rescan_devices": "重新自动扫描并配对空气设备"
+        }
+      }
+    }
+  }
+}

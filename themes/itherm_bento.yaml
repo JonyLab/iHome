@@ -1,0 +1,172 @@
+# iTherm Bento — Home Assistant Full UI Theme
+# Borderless Neo-Modern Bento style with Cool Blue -> Warm Orange thermal accents.
+# Supports automatic Light & Dark switching via HA's native `modes` block.
+
+iTherm Bento:
+  # Typography
+  primary-font-family: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif'
+  paper-font-common-base_-_font-family: "var(--primary-font-family)"
+  paper-font-common-code_-_font-family: "var(--primary-font-family)"
+  paper-font-body1_-_font-family: "var(--primary-font-family)"
+  paper-font-subhead_-_font-family: "var(--primary-font-family)"
+  paper-font-headline_-_font-family: "var(--primary-font-family)"
+  paper-font-caption_-_font-family: "var(--primary-font-family)"
+  paper-font-title_-_font-family: "var(--primary-font-family)"
+
+  # Borderless Bento Geometry
+  ha-card-border-radius: "26px"
+  ha-card-border-width: "0px"
+  ha-card-border-color: "transparent"
+  ha-card-box-shadow: "none"
+  ha-dialog-border-radius: "26px"
+  ha-bar-box-shadow: "none"
+  ha-card-header-font-size: "16px"
+  ha-card-header-font-weight: "700"
+  masonry-view-card-margin: "10px"
+  grid-card-gap: "12px"
+
+  # Thermal & Semantic State Colors (Blue -> Gold -> Cozy Orange, no harsh alarm red)
+  state-active-color: "#f5b342"
+  state-inactive-color: "#94a3b8"
+  state-climate-heat-color: "#f97316"
+  state-climate-cool-color: "#3b82f6"
+  state-climate-auto-color: "#60a5fa"
+  state-climate-dry-color: "#f5b342"
+  state-climate-fan_only-color: "#06b6d4"
+  state-climate-idle-color: "#10b981"
+  state-climate-off-color: "#94a3b8"
+  state-light-active-color: "#f5b342"
+  state-switch-active-color: "#5b8def"
+  state-fan-active-color: "#38bdf8"
+  state-cover-active-color: "#5b8def"
+  state-person-home-color: "#10b981"
+  state-binary_sensor-active-color: "#5b8def"
+  state-sensor-battery-low-color: "#f97316"
+  state-sensor-battery-medium-color: "#f5b342"
+  state-sensor-battery-high-color: "#10b981"
+
+  # Status & Feedback Colors
+  success-color: "#10b981"
+  info-color: "#5b8def"
+  warning-color: "#f5b342"
+  error-color: "#ef6c57"
+
+  # Graph / History Palette (matches iTherm temperature curve colors)
+  graph-color-1: "#5b8def"
+  graph-color-2: "#10b981"
+  graph-color-3: "#f5b342"
+  graph-color-4: "#f97316"
+  graph-color-5: "#8b5cf6"
+  graph-color-6: "#06b6d4"
+  energy-grid-consumption-color: "#5b8def"
+  energy-grid-return-color: "#10b981"
+  energy-solar-color: "#f5b342"
+  energy-battery-in-color: "#8b5cf6"
+  energy-battery-out-color: "#f97316"
+  energy-gas-color: "#fb923c"
+  energy-water-color: "#38bdf8"
+
+  modes:
+    light:
+      # Core Surfaces (clean cool gallery canvas + pure white borderless cards)
+      primary-background-color: "#f1f3f6"
+      lovelace-background: "#f1f3f6"
+      secondary-background-color: "#f4f6f9"
+      card-background-color: "#ffffff"
+      ha-card-background: "#ffffff"
+      clear-background-color: "#ffffff"
+      mdc-theme-surface: "#ffffff"
+      dialog-surface-background-color: "#ffffff"
+      input-fill-color: "#f4f6f9"
+      input-hover-line-color: "#5b8def"
+      input-idle-line-color: "rgba(17, 19, 24, 0.12)"
+
+      # Seamless Floating Header & Sidebar
+      app-header-background-color: "#f1f3f6"
+      app-header-text-color: "#111318"
+      app-header-edit-background-color: "#e6ebf3"
+      app-header-edit-text-color: "#111318"
+      sidebar-background-color: "#ffffff"
+      sidebar-text-color: "#111318"
+      sidebar-icon-color: "#6b7280"
+      sidebar-selected-background-color: "rgba(91, 141, 239, 0.12)"
+      sidebar-selected-text-color: "#3b82f6"
+      sidebar-selected-icon-color: "#3b82f6"
+
+      # Brand & Interactive Controls
+      primary-color: "#3b82f6"
+      light-primary-color: "#93c5fd"
+      dark-primary-color: "#2563eb"
+      accent-color: "#f97316"
+      primary-text-color: "#111318"
+      secondary-text-color: "#6b7280"
+      disabled-text-color: "#9ca3af"
+      text-primary-color: "#ffffff"
+      divider-color: "rgba(17, 19, 24, 0.06)"
+      outline-color: "rgba(17, 19, 24, 0.08)"
+
+      # Iconic Jet-Black Toggle Switch & Tactile Controls
+      switch-checked-color: "#111318"
+      switch-checked-button-color: "#ffffff"
+      switch-checked-track-color: "#111318"
+      switch-unchecked-button-color: "#ffffff"
+      switch-unchecked-track-color: "#d1d5db"
+      slider-color: "#3b82f6"
+      slider-secondary-color: "#93c5fd"
+      slider-bar-color: "rgba(17, 19, 24, 0.08)"
+      table-row-background-color: "#ffffff"
+      table-row-alternative-background-color: "#f8f9fb"
+      data-table-background-color: "#ffffff"
+      scrollbar-thumb-color: "rgba(17, 19, 24, 0.16)"
+
+    dark:
+      # Core Surfaces (deep matte graphite + soft elevated charcoal borderless cards)
+      primary-background-color: "#0f1117"
+      lovelace-background: "#0f1117"
+      secondary-background-color: "#222632"
+      card-background-color: "#181b23"
+      ha-card-background: "#181b23"
+      clear-background-color: "#181b23"
+      mdc-theme-surface: "#181b23"
+      dialog-surface-background-color: "#1d212b"
+      input-fill-color: "#222632"
+      input-hover-line-color: "#60a5fa"
+      input-idle-line-color: "rgba(255, 255, 255, 0.12)"
+
+      # Seamless Floating Header & Sidebar
+      app-header-background-color: "#0f1117"
+      app-header-text-color: "#f3f4f6"
+      app-header-edit-background-color: "#1c2230"
+      app-header-edit-text-color: "#f3f4f6"
+      sidebar-background-color: "#14171f"
+      sidebar-text-color: "#e5e7eb"
+      sidebar-icon-color: "#9ca3af"
+      sidebar-selected-background-color: "rgba(96, 165, 250, 0.15)"
+      sidebar-selected-text-color: "#60a5fa"
+      sidebar-selected-icon-color: "#60a5fa"
+
+      # Brand & Interactive Controls
+      primary-color: "#60a5fa"
+      light-primary-color: "#93c5fd"
+      dark-primary-color: "#3b82f6"
+      accent-color: "#fb923c"
+      primary-text-color: "#f3f4f6"
+      secondary-text-color: "#9ca3af"
+      disabled-text-color: "#6b7280"
+      text-primary-color: "#ffffff"
+      divider-color: "rgba(255, 255, 255, 0.07)"
+      outline-color: "rgba(255, 255, 255, 0.09)"
+
+      # Crisp Controls on Dark
+      switch-checked-color: "#60a5fa"
+      switch-checked-button-color: "#ffffff"
+      switch-checked-track-color: "#3b82f6"
+      switch-unchecked-button-color: "#e5e7eb"
+      switch-unchecked-track-color: "#374151"
+      slider-color: "#60a5fa"
+      slider-secondary-color: "#93c5fd"
+      slider-bar-color: "rgba(255, 255, 255, 0.10)"
+      table-row-background-color: "#181b23"
+      table-row-alternative-background-color: "#1e222c"
+      data-table-background-color: "#181b23"
+      scrollbar-thumb-color: "rgba(255, 255, 255, 0.16)"

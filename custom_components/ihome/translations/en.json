@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure iHome Lighting & Bottom Nav Suite",
+        "description": "Automatically discovered room lights with indicator LEDs filtered out.",
+        "data": {
+          "title": "Lighting Card Title",
+          "selected_lights": "Room Lights"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update iHome Lights",
+        "data": {
+          "title": "Lighting Card Title",
+          "selected_lights": "Room Lights"
+        }
+      }
+    }
+  }
+}

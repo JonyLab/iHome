@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iHome 灯光卡片 & 底部毛玻璃 Tab 栏预览</title>
+    <style>
+      :root {
+        --bg: #f3f4f6;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --secondary-background-color: #f4f5f7;
+        --primary-text-color: #111318;
+        --secondary-text-color: #6b7280;
+      }
+      body.dark {
+        --bg: #111318;
+        --ha-card-background: #1c1f26;
+        --card-background-color: #1c1f26;
+        --secondary-background-color: #252933;
+        --primary-text-color: #f3f4f6;
+        --secondary-text-color: #9ca3af;
+      }
+      body {
+        margin: 0;
+        padding: 16px 12px 96px;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+        background: var(--bg);
+        color: var(--primary-text-color);
+      }
+      .container {
+        max-width: 390px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .btn {
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        background: var(--ha-card-background);
+        color: var(--primary-text-color);
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .dock-pin {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        width: min(366px, calc(100vw - 24px));
+        z-index: 20;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fictional demo data only; not a real household inventory. -->
+    <div class="container">
+      <div class="toolbar">
+        <strong>iHome 灯光 + 底部 Tab 预览</strong>
+        <button class="btn" id="toggleTheme">切换深色/浅色</button>
+      </div>
+      <ihome-light-card id="lightCard"></ihome-light-card>
+    </div>
+    <div class="dock-pin">
+      <ihome-navbar id="navBar"></ihome-navbar>
+    </div>
+
+    <script src="../custom_components/ihome/frontend/ihome-cards.js"></script>
+    <script>
+      const lights = [
+        {
+          entity_id: "light.demo_living",
+          name: "落地灯",
+          area: "客厅",
+          available: true,
+          is_on: true,
+          brightness_pct: 72,
+          supports_brightness: true,
+          supports_color_temp: true,
+          supports_rgb: true,
+          min_kelvin: 1700,
+          max_kelvin: 6500,
+          color_temp_kelvin: 2900,
+          color_mode: "color_temp",
+          rgb_color: [255, 166, 78],
+          effect: null,
+          effect_list: [],
+        },
+        {
+          entity_id: "light.demo_master",
+          name: "磁吸轨道灯",
+          area: "客厅",
+          available: true,
+          is_on: true,
+          brightness_pct: 85,
+          supports_brightness: true,
+          supports_color_temp: true,
+          supports_rgb: false,
+          min_kelvin: 2700,
+          max_kelvin: 6500,
+          color_temp_kelvin: 4000,
+          color_mode: "color_temp",
+          rgb_color: null,
+          effect: "温馨",
+          effect_list: ["日光", "温馨", "影院", "阅读", "助眠"],
+        },
+        {
+          entity_id: "light.demo_study",
+          name: "射灯",
+          area: "客厅",
+          available: true,
+          is_on: false,
+          brightness_pct: 0,
+          supports_brightness: true,
+          supports_color_temp: true,
+          supports_rgb: false,
+          min_kelvin: 2700,
+          max_kelvin: 6500,
+          color_temp_kelvin: 3500,
+          color_mode: "color_temp",
+          rgb_color: null,
+          effect: null,
+          effect_list: ["日光", "温馨", "阅读"],
+        },
+        {
+          entity_id: "light.demo_kids",
+          name: "台灯",
+          area: "儿童房",
+          available: true,
+          is_on: false,
+          brightness_pct: 0,
+          supports_brightness: true,
+          supports_color_temp: true,
+          supports_rgb: false,
+          min_kelvin: 2600,
+          max_kelvin: 5000,
+          color_temp_kelvin: 4000,
+          color_mode: "color_temp",
+          rgb_color: null,
+          effect: null,
+          effect_list: ["Reading", "Anti-blue", "Night Reading", "Computer", "Candle"],
+        },
+      ];
+
+      const lightCard = document.getElementById("lightCard");
+      const navBar = document.getElementById("navBar");
+      lightCard.setConfig({ title: "全屋灯光", show_scenes: true });
+      navBar.setConfig({ preview_inline: true, active_id: "lights" });
+
+      function buildHass() {
+        const onCount = lights.filter((l) => l.is_on).length;
+        return {
+          themes: { darkMode: document.body.classList.contains("dark") },
+          states: {
+            "sensor.itherm_overview": { attributes: { heating_rooms: 2, active_rooms: 3 } },
+            "sensor.iair_overview": { attributes: { running_purifiers: 2, any_alert: true } },
+            "sensor.ihome_lights_overview": {
+              state: String(onCount),
+              attributes: { entry_id: "ihome_prev", title: "全屋灯光", on_lights: onCount, lights },
+            },
+          },
+          callService(domain, service, data) {
+            if (domain === "light") {
+              const ids = Array.isArray(data.entity_id) ? data.entity_id : [data.entity_id];
+              for (const l of lights) {
+                if (!ids.includes(l.entity_id)) continue;
+                if (service === "turn_off") {
+                  l.is_on = false;
+                  l.brightness_pct = 0;
+                } else {
+                  l.is_on = true;
+                  if (data.brightness_pct != null) l.brightness_pct = data.brightness_pct;
+                  else if (!l.brightness_pct) l.brightness_pct = 80;
+                  if (data.color_temp_kelvin != null) {
+                    l.color_temp_kelvin = data.color_temp_kelvin;
+                    l.color_mode = "color_temp";
+                  }
+                  if (data.rgb_color) {
+                    l.rgb_color = data.rgb_color;
+                    l.color_mode = "rgb";
+                  }
+                  if (data.effect) l.effect = data.effect;
+                }
+              }
+            } else if (domain === "ihome" && service === "set_all_lights") {
+              for (const l of lights) {
+                l.is_on = Boolean(data.on);
+                l.brightness_pct = l.is_on ? 80 : 0;
+              }
+            }
+            const h = buildHass();
+            lightCard.hass = h;
+            navBar.hass = h;
+          },
+        };
+      }
+
+      const initHass = buildHass();
+      lightCard.hass = initHass;
+      navBar.hass = initHass;
+
+      document.getElementById("toggleTheme").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        const h = buildHass();
+        lightCard.hass = h;
+        navBar.hass = h;
+      });
+    </script>
+  </body>
+</html>

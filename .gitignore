@@ -1,0 +1,34 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+node_modules/
+.vscode/
+.idea/
+
+# Local Home Assistant runtime/configuration, secrets and backups.
+.storage/
+.secrets/
+secrets.yaml
+home-assistant.log*
+home-assistant_v2.db*
+ha-config/
+homeassistant-config/
+backups/
+*.tar.gz
+
+# Personal data must stay outside the tracked fictional public demo.
+private/
+local-data/
+*.private.*
+*.local.*
+floorplan-custom.json
+floorplan-custom.yaml
+floorplan-custom.yml
+floorplan-personal.json
+floorplan-personal.yaml
+floorplan-personal.yml

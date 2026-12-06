@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iAir 空气质量与智能净化卡片本地预览</title>
+    <style>
+      :root {
+        --bg: #f3f4f6;
+        --ha-card-background: #ffffff;
+        --card-background-color: #ffffff;
+        --secondary-background-color: #f4f5f7;
+        --primary-text-color: #111318;
+        --secondary-text-color: #6b7280;
+        --divider-color: rgba(17, 19, 24, 0.08);
+      }
+      body.dark {
+        --bg: #111318;
+        --ha-card-background: #1c1f26;
+        --card-background-color: #1c1f26;
+        --secondary-background-color: #252933;
+        --primary-text-color: #f3f4f6;
+        --secondary-text-color: #9ca3af;
+        --divider-color: rgba(255, 255, 255, 0.08);
+      }
+      body {
+        margin: 0;
+        padding: 20px 16px 40px;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+        background: var(--bg);
+        color: var(--primary-text-color);
+      }
+      .container {
+        max-width: 440px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        border: 1px solid var(--divider-color);
+        background: var(--ha-card-background);
+        color: var(--primary-text-color);
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fictional demo data only; not a real household inventory. -->
+    <div class="container">
+      <div class="toolbar">
+        <strong>iAir 卡片预览（虚构数据模拟）</strong>
+        <button class="btn" id="toggleTheme">切换深色/浅色</button>
+      </div>
+      <iair-card id="airCard"></iair-card>
+    </div>
+
+    <script src="../custom_components/iair/frontend/iair-card.js"></script>
+    <script>
+      const nowSec = Math.floor(Date.now() / 1000);
+      function genSeries(base, amp, points = 32, hours = 24) {
+        const res = [];
+        const step = Math.floor((hours * 3600) / points);
+        for (let i = 0; i <= points; i++) {
+          const t = nowSec - (points - i) * step;
+          const v = Math.max(2, Math.round(base + Math.sin(i * 0.45) * amp + Math.cos(i * 0.9) * (amp * 0.35)));
+          res.push({ s: String(v), lu: t });
+        }
+        return res;
+      }
+
+      const state = {
+        enabled: true,
+        rooms: [
+          {
+            room_id: "master",
+            room_name: "主卧",
+            control_type: "switch_select",
+            has_purifier: true,
+            switch_entity: "switch.demo_master_purifier",
+            mode_entity: "select.demo_master_mode",
+            pm25_entity: "sensor.demo_master_pm25",
+            co2_entity: "sensor.demo_master_co2",
+            available: true,
+            is_on: true,
+            preset_mode: "睡眠",
+            preset_modes: ["自动", "睡眠", "最爱"],
+            pm25: 49,
+            pm10: 47,
+            co2: 1208,
+            hcho: null,
+            temperature: 21.8,
+            humidity: 67,
+            filter_life: 26,
+            filter_days: 36,
+            rpm: 420,
+            air_level: 2,
+            air_label: "空气良",
+            air_ratio: 0.408,
+            hcho_high: false,
+            co2_level: "warn",
+            co2_label: "偏高 · 建议通风",
+            needs_ventilation: true,
+            automation: {
+              enabled: true,
+              managed: true,
+              manual_override: false,
+              effective_pm25_on: 35,
+              effective_pm25_off: 15,
+              active_slot: { label: "夜间睡眠", start: "22:00", end: "07:30", strategy: "auto_quality", preset: "睡眠" },
+              next_change: { time: "07:30", label: "白天自动", strategy: "auto_quality", preset: "自动", in_minutes: 550 },
+            },
+          },
+          {
+            room_id: "kids",
+            room_name: "儿童房",
+            control_type: "fan",
+            has_purifier: true,
+            fan_entity: "fan.demo_kids_purifier",
+            pm25_entity: "sensor.demo_kids_pm25",
+            available: true,
+            is_on: false,
+            preset_mode: "睡眠",
+            preset_modes: ["自动", "睡眠", "最爱", "手动"],
+            pm25: 25,
+            pm10: 1,
+            co2: null,
+            hcho: 0.038,
+            temperature: 23.2,
+            humidity: 58,
+            filter_life: 93,
+            filter_days: 235,
+            air_level: 1,
+            air_label: "空气优",
+            air_ratio: 0.208,
+            hcho_high: false,
+            needs_ventilation: false,
+            automation: {
+              enabled: true,
+              managed: true,
+              manual_override: false,
+              effective_pm25_on: 35,
+              effective_pm25_off: 15,
+              active_slot: { label: "夜间睡眠", start: "22:00", end: "07:30", strategy: "auto_quality", preset: "睡眠" },
+            },
+          },
+          {
+            room_id: "study",
+            room_name: "书房",
+            control_type: "switch_select",
+            has_purifier: true,
+            switch_entity: "switch.demo_study_purifier",
+            mode_entity: "select.demo_study_mode",
+            pm25_entity: "sensor.demo_study_pm25",
+            available: true,
+            is_on: true,
+            preset_mode: "自动",
+            preset_modes: ["自动", "睡眠", "最爱"],
+            pm25: 5,
+            pm10: null,
+            co2: null,
+            hcho: null,
+            temperature: 23.4,
+            humidity: 58,
+            filter_life: 34,
+            filter_days: 49,
+            rpm: 416,
+            air_level: 0,
+            air_label: "空气极佳",
+            air_ratio: 0.042,
+            hcho_high: false,
+            needs_ventilation: false,
+            automation: {
+              enabled: true,
+              managed: true,
+              manual_override: false,
+              effective_pm25_on: 35,
+              effective_pm25_off: 15,
+              active_slot: { label: "白天自动", start: "08:00", end: "23:00", strategy: "auto_quality", preset: "自动" },
+            },
+          },
+        ],
+        rules: {
+          master: {
+            enabled: true,
+            pm25_on: 35,
+            pm25_off: 15,
+            on_delay_minutes: 2,
+            off_delay_minutes: 10,
+            clean_action: "off",
+            slots: [
+              { label: "白天自动", start: "07:30", end: "22:00", strategy: "auto_quality", preset: "自动" },
+              { label: "夜间睡眠", start: "22:00", end: "07:30", strategy: "auto_quality", preset: "睡眠" },
+            ],
+          },
+          kids: {
+            enabled: true,
+            pm25_on: 35,
+            pm25_off: 15,
+            on_delay_minutes: 2,
+            off_delay_minutes: 10,
+            clean_action: "off",
+            slots: [
+              { label: "白天自动", start: "07:30", end: "22:00", strategy: "auto_quality", preset: "自动" },
+              { label: "夜间睡眠", start: "22:00", end: "07:30", strategy: "auto_quality", preset: "睡眠" },
+            ],
+          },
+          study: {
+            enabled: true,
+            pm25_on: 35,
+            pm25_off: 15,
+            on_delay_minutes: 2,
+            off_delay_minutes: 10,
+            clean_action: "off",
+            slots: [
+              { label: "白天自动", start: "08:00", end: "23:00", strategy: "auto_quality", preset: "自动" },
+              { label: "深夜休眠", start: "23:00", end: "08:00", strategy: "off", preset: "睡眠" },
+            ],
+          },
+        },
+      };
+
+      const historyPayload = {
+        "sensor.demo_master_pm25": genSeries(36, 14),
+        "sensor.demo_kids_pm25": genSeries(22, 8),
+        "sensor.demo_study_pm25": genSeries(9, 5),
+        "sensor.demo_master_co2": genSeries(960, 260),
+      };
+
+      const card = document.getElementById("airCard");
+      card.setConfig({ title: "全屋空气质量", layout: "grid", show_automation: true, show_chart: true });
+
+      function buildHass() {
+        return {
+          themes: { darkMode: document.body.classList.contains("dark") },
+          states: {
+            "sensor.iair_overview": {
+              entity_id: "sensor.iair_overview",
+              state: "空气良",
+              attributes: {
+                entry_id: "preview_entry",
+                title: "全屋空气质量",
+                max_pm25: 49,
+                average_pm25: 26,
+                max_co2: 1208,
+                air_label: "空气良",
+                air_ratio: 0.408,
+                rooms: state.rooms,
+                automation: {
+                  enabled: state.enabled,
+                  managed_rooms: state.enabled ? 3 : 0,
+                  next_event: { time: "23:00", room_name: "书房", strategy: "off", preset: "睡眠" },
+                  config: { enabled: state.enabled, rooms: state.rules },
+                },
+              },
+            },
+          },
+          async callWS() {
+            return historyPayload;
+          },
+          async callService(domain, service, data) {
+            if (service === "set_room_power") {
+              const r = state.rooms.find((x) => x.room_id === data.room_id);
+              if (r) {
+                r.is_on = Boolean(data.on);
+                r.automation.manual_override = true;
+                r.automation.managed = false;
+              }
+            } else if (service === "set_room_mode") {
+              const r = state.rooms.find((x) => x.room_id === data.room_id);
+              if (r) {
+                r.is_on = true;
+                r.preset_mode = data.preset_mode;
+                r.automation.manual_override = true;
+                r.automation.managed = false;
+              }
+            } else if (service === "clear_room_override") {
+              const r = state.rooms.find((x) => x.room_id === data.room_id);
+              if (r) {
+                r.automation.manual_override = false;
+                r.automation.managed = true;
+              }
+            } else if (service === "set_automation_config") {
+              state.enabled = Boolean(data.enabled);
+            } else if (service === "set_room_rule") {
+              state.rules[data.room_id] = { ...state.rules[data.room_id], ...data };
+            }
+            card.hass = buildHass();
+          },
+        };
+      }
+
+      card.hass = buildHass();
+      document.getElementById("toggleTheme").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        card.hass = buildHass();
+      });
+    </script>
+  </body>
+</html>

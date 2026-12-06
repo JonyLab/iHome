@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "配置 iHome 灯光与底部导航套件",
+        "description": "已自动发现全屋照明灯具并自动过滤设备指示灯。",
+        "data": {
+          "title": "灯光看板标题",
+          "selected_lights": "选择纳入管理的照明灯具"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "调整 iHome 照明灯具列表",
+        "data": {
+          "title": "灯光看板标题",
+          "selected_lights": "选择纳入管理的照明灯具"
+        }
+      }
+    }
+  }
+}

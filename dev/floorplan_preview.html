@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>iHome 虚构四房演示 · 6 Tab</title>
+<style>
+:root { --bg:#f3f4f6; --ha-card-background:#fff; --card-background-color:#fff; --secondary-background-color:#f4f5f7; --primary-text-color:#111318; --secondary-text-color:#6b7280; }
+body.dark { --bg:#111318; --ha-card-background:#1c1f26; --card-background-color:#1c1f26; --secondary-background-color:#252933; --primary-text-color:#f3f4f6; --secondary-text-color:#9ca3af; }
+body { margin:0; padding:16px 12px 90px; background:var(--bg); color:var(--primary-text-color); font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
+main { max-width:560px; margin:auto; display:grid; gap:14px; } button { color:inherit; background:var(--ha-card-background); border:1px solid #8886; border-radius:10px; padding:8px; cursor:pointer; } a { color:#4088e8; } p { line-height:1.6; } summary { cursor:pointer; padding:12px 0; }
+</style>
+</head>
+<body><main>
+<header><strong>iHome 虚构四房演示</strong> <button id="theme">切换深色/浅色</button></header>
+<p>客厅、主卧、儿童房、书房组成简单 2×2 示意模型；全部实体、数值与设备均为虚构，不对应任何真实住宅。拖动与设置仅保存在本页内存，刷新即可恢复。</p>
+<ihome-floorplan-card id="floorplan"></ihome-floorplan-card>
+<details><summary>空调卡片与智能定时演示</summary><ihome-ac-card id="ac"></ihome-ac-card></details>
+<p><a href="preview.html">地暖卡片</a> · <a href="air_preview.html">空气卡片</a> · <a href="ihome_preview.html">灯光卡片</a> · <a href="theme_preview.html">主题演示</a></p>
+<ihome-navbar id="navbar"></ihome-navbar>
+</main>
+<script src="../custom_components/ihome/frontend/ihome-cards.js?v=1.2.30"></script>
+<script>
+// Fictional fixtures only. Never paste a real home's inventory or floorplan here.
+const definitions = [["living", "客厅"], ["master", "主卧"], ["kids", "儿童房"], ["study", "书房"]];
+const lights = definitions.map(([id, room], i) => ({
+  entity_id: `light.demo_${id}`, name: `${room}演示灯`, area: room, available: true,
+  is_on: i !== 1, brightness_pct: 70, supports_brightness: true, supports_color_temp: true,
+  supports_rgb: true, min_kelvin: 2700, max_kelvin: 6500, color_temp_kelvin: 3200,
+  color_mode: "color_temp", rgb_color: [255, 180, 100],
+}));
+const thermRooms = definitions.map(([id, room], i) => ({
+  entity_id: `climate.demo_${id}_heating`, room_name: room, available: true,
+  is_on: i !== 3, is_heating: i === 0 || i === 2, current_temperature: 20 + i * 0.5,
+  target_temperature: 22, min_temp: 5, max_temp: 35, temp_step: 0.5,
+}));
+const acs = definitions.map(([id, room], i) => ({
+  entity_id: `climate.demo_${id}_ac`, name: `${room}演示空调`, area: room, available: true,
+  is_on: i < 2, hvac_mode: i === 0 ? "cool" : i === 1 ? "heat" : "off",
+  hvac_action: i === 0 ? "cooling" : i === 1 ? "heating" : "off",
+  current_temperature: 24, target_temperature: 23, min_temp: 16, max_temp: 30, temp_step: 0.5,
+  hvac_modes: ["off", "cool", "heat", "dry", "fan_only", "auto"],
+  fan_mode: "auto", fan_modes: ["auto", "low", "medium", "high"],
+  swing_mode: "off", swing_modes: ["off", "vertical"],
+  automation: { enabled: false, managed: false, manual_override: false },
+}));
+const airRooms = definitions.map(([id, room], i) => ({
+  room_id: id, room_name: room, has_purifier: true, control_type: "fan",
+  fan_entity: `fan.demo_${id}_purifier`, available: true, is_on: i % 2 === 0,
+  preset_mode: "自动", preset_modes: ["自动", "睡眠", "最爱"], pm25: 12 + i * 8,
+  co2: 650 + i * 100, hcho: 0.01, needs_ventilation: false, filter_life: 80, temperature: 22,
+}));
+const controlPreferences = {};
+const acSchedules = {};
+const floorplan = document.getElementById("floorplan");
+const ac = document.getElementById("ac");
+const navbar = document.getElementById("navbar");
+floorplan.setConfig({ title: "虚构四房演示", default_fullscreen: false, engine_url: "/custom_components/ihome/frontend/ihome-3d.js?v=1.2.30" });
+ac.setConfig({ title: "演示空调" });
+navbar.setConfig({ preview_inline: true, active_id: "home" });
+function buildHass() {
+  const states = {};
+  for (const light of lights) states[light.entity_id] = {
+    state: light.is_on ? "on" : "off", attributes: { friendly_name: light.name,
+      brightness: Math.round(light.brightness_pct * 2.55), color_temp_kelvin: light.color_temp_kelvin,
+      rgb_color: light.rgb_color, color_mode: light.color_mode },
+  };
+  for (const room of thermRooms) states[room.entity_id] = {
+    state: room.is_on ? "heat" : "off", attributes: { friendly_name: room.room_name,
+      current_temperature: room.current_temperature, temperature: room.target_temperature,
+      hvac_action: room.is_heating ? "heating" : "idle" },
+  };
+  for (const room of acs) states[room.entity_id] = {
+    state: room.hvac_mode, attributes: { friendly_name: room.name,
+      current_temperature: room.current_temperature, temperature: room.target_temperature,
+      hvac_modes: room.hvac_modes, fan_modes: room.fan_modes, fan_mode: room.fan_mode,
+      swing_modes: room.swing_modes, swing_mode: room.swing_mode },
+  };
+  states["weather.demo"] = { state: "sunny", attributes: { temperature: 18 } };
+  states["sensor.itherm_overview"] = { state: "3", attributes: {
+    itherm_overview: true, entry_id: "demo_therm", average_current_temperature: 21,
+    heating_rooms: thermRooms.filter(r => r.is_heating).length,
+    active_rooms: thermRooms.filter(r => r.is_on).length, rooms: thermRooms,
+  }};
+  states["sensor.iair_overview"] = { state: "2", attributes: {
+    iair_overview: true, entry_id: "demo_air", max_pm25: 36,
+    running_purifiers: airRooms.filter(r => r.is_on).length, any_alert: false, rooms: airRooms,
+  }};
+  states["sensor.ihome_lights_overview"] = { state: String(lights.filter(r => r.is_on).length), attributes: {
+    ihome_overview: true, entry_id: "demo_home", title: "虚构演示", lights,
+    on_lights: lights.filter(r => r.is_on).length, acs, on_acs: acs.filter(r => r.is_on).length,
+    control_preferences: controlPreferences, ac_schedules: acSchedules,
+  }};
+  return {
+    states, themes: { darkMode: document.body.classList.contains("dark") },
+    async callWS() { return {}; },
+    async callService(domain, service, data = {}) {
+      const ids = Array.isArray(data.entity_id) ? data.entity_id : [data.entity_id];
+      if (domain === "light" || (domain === "ihome" && service === "set_all_lights")) {
+        for (const light of lights.filter(r => domain === "ihome" || ids.includes(r.entity_id))) {
+          light.is_on = domain === "ihome" ? Boolean(data.on) : service !== "turn_off";
+          if (data.brightness_pct != null) light.brightness_pct = data.brightness_pct;
+          if (data.color_temp_kelvin != null) { light.color_temp_kelvin = data.color_temp_kelvin; light.color_mode = "color_temp"; }
+          if (data.rgb_color) { light.rgb_color = data.rgb_color; light.color_mode = "rgb"; }
+        }
+      } else if (domain === "climate") {
+        for (const room of acs.filter(r => ids.includes(r.entity_id))) {
+          if (service === "turn_off") room.hvac_mode = "off";
+          if (data.hvac_mode) room.hvac_mode = data.hvac_mode;
+          if (data.temperature != null) room.target_temperature = data.temperature;
+          if (data.fan_mode) room.fan_mode = data.fan_mode;
+          if (data.swing_mode) room.swing_mode = data.swing_mode;
+          room.is_on = room.hvac_mode !== "off";
+          room.hvac_action = room.hvac_mode === "heat" ? "heating" : room.hvac_mode === "cool" ? "cooling" : "off";
+        }
+      } else if (domain === "itherm") {
+        const room = thermRooms.find(r => r.entity_id === data.entity_id);
+        if (room) {
+          if (service === "set_room_power") room.is_on = Boolean(data.on);
+          if (service === "set_room_temperature") { room.target_temperature = data.temperature; room.is_on = true; }
+          room.is_heating = room.is_on && room.target_temperature > room.current_temperature;
+        }
+      } else if (domain === "iair") {
+        const room = airRooms.find(r => r.room_id === data.room_id);
+        if (room && service === "set_room_power") room.is_on = Boolean(data.on);
+        if (room && service === "set_room_mode") { room.preset_mode = data.preset_mode; room.is_on = true; }
+      } else if (domain === "ihome" && service === "set_3d_control") {
+        const { control_id, reset, ...patch } = data;
+        if (reset) delete controlPreferences[control_id];
+        else controlPreferences[control_id] = { ...(controlPreferences[control_id] || {}), ...patch };
+      } else if (domain === "ihome" && service === "set_ac_schedule" && data.entity_id) {
+        acSchedules[data.entity_id] = { ...(acSchedules[data.entity_id] || {}), ...data };
+      }
+      render();
+    },
+  };
+}
+function render() { const hass = buildHass(); floorplan.hass = hass; ac.hass = hass; navbar.hass = hass; }
+document.getElementById("theme").onclick = () => { document.body.classList.toggle("dark"); render(); };
+render();
+</script></body></html>

@@ -1,0 +1,326 @@
+set_room_temperature:
+  name: Set room temperature
+  description: Set the target temperature for a specific floor heating room thermostat.
+  fields:
+    entity_id:
+      name: Climate entity
+      description: The climate entity ID of the room thermostat.
+      required: true
+      selector:
+        entity:
+          domain: climate
+    temperature:
+      name: Target temperature
+      description: Desired target temperature in °C.
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"
+    turn_on:
+      name: Turn on if off
+      description: Automatically turn on the room thermostat if it is currently off.
+      default: false
+      selector:
+        boolean:
+
+set_room_power:
+  name: Set room power
+  description: Turn a specific room's floor heating on or off.
+  fields:
+    entity_id:
+      name: Climate entity
+      description: The climate entity ID of the room thermostat.
+      required: true
+      selector:
+        entity:
+          domain: climate
+    "on":
+      name: Power on
+      description: Whether to turn the thermostat on (true) or off (false).
+      required: true
+      selector:
+        boolean:
+    hvac_mode:
+      name: HVAC mode
+      description: Optional HVAC mode to use when turning on (defaults to heat/auto).
+      required: false
+      selector:
+        text:
+
+set_all_power:
+  name: Set all rooms power
+  description: Turn all tracked floor heating rooms on or off.
+  fields:
+    "on":
+      name: Power on
+      description: Whether to turn all rooms on (true) or off (false).
+      required: true
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Optional iTherm config entry ID to limit scope.
+      required: false
+      selector:
+        text:
+    hvac_mode:
+      name: HVAC mode
+      description: Optional HVAC mode when turning rooms on.
+      required: false
+      selector:
+        text:
+
+set_all_temperature:
+  name: Set all rooms temperature
+  description: Set the same target temperature across tracked floor heating rooms.
+  fields:
+    temperature:
+      name: Target temperature
+      description: Desired target temperature in °C.
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 35
+          step: 0.5
+          unit_of_measurement: "°C"
+    only_active:
+      name: Only active rooms
+      description: Only update rooms that are currently turned on.
+      default: true
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Optional iTherm config entry ID to limit scope.
+      required: false
+      selector:
+        text:
+
+set_schedule_config:
+  name: Update smart schedule settings
+  description: Enable/disable whole-home smart scheduling and configure away-from-home eco mode.
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    enabled:
+      name: Enable smart schedule
+      required: false
+      selector:
+        boolean:
+    away_enabled:
+      name: Enable away eco mode
+      required: false
+      selector:
+        boolean:
+    away_mode:
+      name: Away action
+      description: Either eco_temp (lower temperature) or off (turn off floor heating).
+      required: false
+      selector:
+        select:
+          options:
+            - eco_temp
+            - off
+    away_temperature:
+      name: Away eco temperature
+      required: false
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: "°C"
+    apply_now:
+      name: Apply immediately
+      default: true
+      selector:
+        boolean:
+
+set_room_schedule:
+  name: Set room time schedule
+  description: Save per-room weekday and weekend floor heating time slots.
+  fields:
+    entity_id:
+      name: Climate entity
+      required: true
+      selector:
+        entity:
+          domain: climate
+    enabled:
+      name: Enable room schedule
+      required: false
+      selector:
+        boolean:
+    split_weekend:
+      name: Separate weekend schedule
+      required: false
+      selector:
+        boolean:
+    weekday:
+      name: Weekday slots
+      description: List of {time, action, temperature, label} objects.
+      required: false
+      selector:
+        object:
+    weekend:
+      name: Weekend slots
+      description: List of {time, action, temperature, label} objects.
+      required: false
+      selector:
+        object:
+    apply_now:
+      name: Apply immediately
+      default: true
+      selector:
+        boolean:
+
+clear_room_override:
+  name: Resume scheduled control
+  description: Clear manual temperature/power override for a room (or all rooms) and immediately resume scheduled control.
+  fields:
+    entity_id:
+      name: Climate entity
+      required: false
+      selector:
+        entity:
+          domain: climate
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+
+apply_schedule_now:
+  name: Evaluate and apply schedule now
+  description: Immediately evaluate the active time slot and apply it to enabled rooms.
+  fields:
+    entity_id:
+      name: Climate entity
+      required: false
+      selector:
+        entity:
+          domain: climate
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+
+set_learning_config:
+  name: Update Nest learning settings
+  description: Configure Auto-Schedule habit learning and True Radiant thermal inertia preheating/coasting.
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    auto_schedule_enabled:
+      name: Enable Auto-Schedule habit learning
+      required: false
+      selector:
+        boolean:
+    true_radiant_enabled:
+      name: Enable True Radiant preheating
+      required: false
+      selector:
+        boolean:
+    early_off_enabled:
+      name: Enable Early-Off coasting
+      required: false
+      selector:
+        boolean:
+    max_preheat_minutes:
+      name: Maximum preheat lead time (minutes)
+      required: false
+      selector:
+        number:
+          min: 30
+          max: 240
+          step: 15
+          unit_of_measurement: "min"
+    max_early_off_minutes:
+      name: Maximum early-off coasting time (minutes)
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 60
+          step: 5
+          unit_of_measurement: "min"
+    sensitivity:
+      name: Habit learning sensitivity
+      required: false
+      selector:
+        select:
+          options:
+            - fast
+            - balanced
+            - conservative
+    weather_entity:
+      name: Outdoor weather or temperature sensor entity
+      required: false
+      selector:
+        entity:
+          domain:
+            - weather
+            - sensor
+    clear_weather_entity:
+      name: Reset to automatic weather discovery
+      required: false
+      selector:
+        boolean:
+
+undo_learned_change:
+  name: Undo auto-learned schedule change
+  description: Revert an automatically applied schedule change and suppress re-learning that slot for 14 days.
+  fields:
+    change_id:
+      name: Change record ID
+      required: false
+      selector:
+        text:
+    entity_id:
+      name: Climate entity
+      required: false
+      selector:
+        entity:
+          domain: climate
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+
+reset_learning:
+  name: Reset learning data
+  description: Clear learned thermal inertia models and/or habit learning history.
+  fields:
+    scope:
+      name: Reset scope
+      default: all
+      required: false
+      selector:
+        select:
+          options:
+            - all
+            - thermal
+            - habits
+    entity_id:
+      name: Climate entity
+      required: false
+      selector:
+        entity:
+          domain: climate
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
