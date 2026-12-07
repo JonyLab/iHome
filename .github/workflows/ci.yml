@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check custom_components/ihome/frontend/ihome-cards.js
           node --check custom_components/ihome/frontend/ihome-3d.js
+          for file in custom_components/ihome/frontend/floorplan-*.js dev/floorplan_smoke.js; do node --check "$file"; done
           node --check custom_components/itherm/frontend/itherm-card.js
           node --check custom_components/iair/frontend/iair-card.js
 
@@ -34,4 +35,4 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
       - name: Run Node.js frontend unit tests
-        run: node --test tests/test_frontend.mjs tests/test_iair_frontend.mjs tests/test_ihome_frontend.mjs tests/test_ihome_heating_loops.mjs
+        run: node --test tests/test_frontend.mjs tests/test_iair_frontend.mjs tests/test_ihome_frontend.mjs tests/test_ihome_heating_loops.mjs tests/test_floorplan.mjs

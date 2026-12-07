@@ -49,6 +49,7 @@ from .const import (
     STORAGE_KEY_GROUPS,
     STORAGE_VERSION,
     THREE_JS_URL_PATH,
+    VERSION,
 )
 from .parser import (
     aggregate_lights,
@@ -709,6 +710,14 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
             static_specs.append(StaticPathConfig(THREE_JS_URL_PATH, str(three_file), True))
         if home3d_file.exists():
             static_specs.append(StaticPathConfig(HOME_3D_URL_PATH, str(home3d_file), False))
+        # Explicit allowlist: never expose arbitrary files or user configuration.
+        for name in (
+            "floorplan-model.js", "floorplan-document.js", "floorplan-scene.js",
+            "floorplan-editor.js", "floorplan.schema.json", "floorplan-example.json",
+        ):
+            resource = frontend_dir / name
+            if resource.exists():
+                static_specs.append(StaticPathConfig(f"/ihome/{name}", str(resource), False))
 
         if static_specs:
             try:
@@ -721,6 +730,8 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
                         )
             if card_file.exists():
                 add_extra_js_url(hass, FRONTEND_RESOURCE_URL)
+            if (frontend_dir / "floorplan-editor.js").exists():
+                add_extra_js_url(hass, f"/ihome/floorplan-editor.js?v={VERSION}")
         domain_data["frontend_registered"] = True
     await _async_register_lovelace_resource(hass)
 

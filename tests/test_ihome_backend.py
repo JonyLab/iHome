@@ -136,10 +136,12 @@ class TestIHomeBackend(unittest.TestCase):
             )
             ok = await async_setup_entry(hass, entry)
             self.assertTrue(ok)
-            self.assertEqual(extra_urls, [FRONTEND_RESOURCE_URL])
+            self.assertEqual(extra_urls, [FRONTEND_RESOURCE_URL, "/ihome/floorplan-editor.js?v=1.2.30"])
             self.assertEqual(hass._lovelace_resources.items[0]["url"], FRONTEND_RESOURCE_URL)
             registered_urls = [p.url_path for p in hass.http.static_paths]
-            self.assertEqual(len(registered_urls), 3)
+            self.assertEqual(len(registered_urls), 9)
+            self.assertIn("/ihome/floorplan-editor.js", registered_urls)
+            self.assertIn("/ihome/floorplan-example.json", registered_urls)
             self.assertIn(FRONTEND_URL_PATH, registered_urls)
             self.assertIn(THREE_JS_URL_PATH, registered_urls)
             self.assertIn(HOME_3D_URL_PATH, registered_urls)
@@ -672,6 +674,100 @@ class TestIHomeControlPreferences(unittest.TestCase):
             })
 
         asyncio.run(run())
+
+
+class TestFloorplanFixtureServer(unittest.TestCase):
+    def test_whitelist_and_path_traversal_protection(self):
+        import http.client
+        import threading
+        from dev import floorplan_server
+
+        # Pure route resolver checks
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/ihome/floorplan-editor.js?v=1.2.30"),
+            "/custom_components/ihome/frontend/floorplan-editor.js",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/ihome/floorplan-example.json"),
+            "/custom_components/ihome/frontend/floorplan-example.json",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/dev/floorplan_config_preview.html"),
+            "/dev/floorplan_config_preview.html",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/dev/floorplan_smoke.js"),
+            "/dev/floorplan_smoke.js",
+        )
+        for blocked in (
+            "/",
+            "/README.md",
+            "/ihome/unknown.js",
+            "/ihome/../__init__.py",
+            "/ihome/%2e%2e/__init__.py",
+            "/ihome/..%2f__init__.py",
+            "/ihome/sub/floorplan-editor.js",
+            "/dev/floorplan_server.py",
+            "/dev/../README.md",
+            "/custom_components/ihome/__init__.py",
+            "/.git/config",
+            "/ihome\\floorplan-editor.js",
+        ):
+            self.assertIsNone(
+                floorplan_server.resolve_fixture_route(blocked),
+                f"Expected blocked route to return None: {blocked}",
+            )
+
+        # Live loopback HTTP server check (ephemeral port 0)
+        class QuietHandler(floorplan_server.Handler):
+            def log_message(self, format, *args):
+                pass
+
+        server = floorplan_server.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            def request(method: str, path: str) -> tuple[int, bytes]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request(method, path)
+                    resp = conn.getresponse()
+                    return resp.status, resp.read()
+                finally:
+                    conn.close()
+
+            status, body = request("GET", "/ihome/floorplan-editor.js?v=1.2.30")
+            self.assertEqual(status, 200)
+            self.assertIn(b"IHomeFloorplanEditor", body)
+
+            status, body = request("GET", "/dev/floorplan_config_preview.html")
+            self.assertEqual(status, 200)
+            self.assertIn(b"ihome-floorplan-editor", body)
+
+            status, body = request("HEAD", "/ihome/floorplan-editor.js?v=1.2.30")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, b"")
+
+            status, body = request("HEAD", "/dev/floorplan_config_preview.html")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, b"")
+
+            for blocked in (
+                "/ihome/../__init__.py",
+                "/ihome/%2e%2e/__init__.py",
+                "/ihome/does-not-exist.js",
+                "/dev/floorplan_server.py",
+                "/custom_components/ihome/__init__.py",
+                "/.git/config",
+            ):
+                for method in ("GET", "HEAD"):
+                    status, _ = request(method, blocked)
+                    self.assertEqual(status, 404, f"Expected 404 for {method} {blocked}")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":

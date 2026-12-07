@@ -132,3 +132,7 @@ node --test tests/test_frontend.mjs tests/test_iair_frontend.mjs tests/test_ihom
 ## 许可
 
 [MIT License](LICENSE)。发布前的隐私审查流程见 [PRIVACY.md](docs/PRIVACY.md)。
+
+## 声明式户型（REQ-011，只读点位 MVP）
+
+可用版本化 JSON 定义房间多边形、墙/门/窗与设备点位，在离线 2D 配置器中编辑并导出，再由通用 Three.js 场景加载。默认公开演示路径继续保留原有控制与图层能力；自定义场景仅显示点位/状态，不控制设备。加载入口、虚构两房、兼容与隐私限制见 [配置文档](docs/floorplan-config.md)。

@@ -3601,6 +3601,51 @@
       user-select: none;
     }
 
+    .fp-stage.is-custom-floorplan {
+      aspect-ratio: auto;
+      height: auto;
+      min-height: 680px;
+      overflow: visible;
+      background: var(--fp-card-bg, #111e30);
+      color: var(--fp-text, #e2e8f0);
+    }
+
+    .fp-stage.is-custom-floorplan .fp-webgl-host {
+      position: relative;
+      inset: auto;
+      height: auto;
+    }
+
+    .fp-custom-error {
+      margin: 16px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #1b2434;
+      border: 1px solid #ef7a77;
+      color: #f8fafc;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .fp-custom-error p {
+      margin: 0 0 12px;
+      color: #fecaca;
+      white-space: pre-wrap;
+    }
+
+    .fp-custom-retry {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #60a5fa;
+      background: #1e3a5f;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .fp-back-btn {
       position: absolute;
       top: 10px;
@@ -4517,6 +4562,10 @@
       this._domBuilt = false;
       this._scene3d = null;
       this._loading3d = false;
+      this._customRevision = 0;
+      this._customLoading = false;
+      this._customElement = null;
+      this._customFailedRevision = null;
       this._resizeObserver = null;
       this._projected = { rooms: {}, purifiers: {}, acs: {}, fixtures: {} };
       this._optimistic = new Map();
@@ -4567,7 +4616,38 @@
         this._layers = { ...this._layers, controls: false };
       }
       this._configured = true;
+      this._customRevision = (this._customRevision || 0) + 1;
+      this._customFailedRevision = null;
+      this._customElement?.remove();
+      this._customElement = null;
+      const isCustomMode = this._config.floorplan !== undefined || this._config.floorplan_url !== undefined;
+      if (isCustomMode) {
+        if (this._isFullscreen) this._setFullscreen(false, { userInitiated: false });
+        this._scene3d?.dispose();
+        this._scene3d = null;
+      }
       this._ensureDom();
+      if (this._stageEl) {
+        if (isCustomMode) {
+          this._stageEl.classList.add('is-custom-floorplan');
+          this._stageEl.classList.remove('night', 'is-fullscreen');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
+        } else {
+          this._stageEl.classList.remove('is-custom-floorplan');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
+          const host = this._stageEl.querySelector('.fp-webgl-host');
+          if (host && !this._scene3d) {
+            if (typeof host.replaceChildren === 'function') host.replaceChildren();
+            else host.textContent = '';
+          }
+        }
+      }
       if (this.isConnected) this._init3D();
       this._render();
       if (!this._isFullscreen && !this._userExitedFullscreen && this._isEligibleForAutoFullscreen()) {
@@ -4686,7 +4766,7 @@
     }
 
     _isEligibleForAutoFullscreen() {
-      if (!this.isConnected || !this._configured || this._config.default_fullscreen === false || isHaEditMode()) {
+      if (!this.isConnected || !this._configured || this._config.floorplan !== undefined || this._config.floorplan_url !== undefined || this._config.default_fullscreen === false || isHaEditMode()) {
         return false;
       }
       let n = this;
@@ -4803,6 +4883,7 @@
     }
 
     async _init3D() {
+      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) return;
       if (this._scene3d || this._loading3d) return;
       if (typeof window === "undefined" || !this._stageEl) return;
       const host = this._stageEl.querySelector(".fp-webgl-host");
@@ -4811,7 +4892,7 @@
       try {
         const url = this._config.engine_url || `/ihome/ihome-3d.js?v=${CARD_VERSION}`;
         const mod = await import(url);
-        if (!this.isConnected) {
+        if (!this.isConnected || this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
           this._loading3d = false;
           return;
         }
@@ -5390,11 +5471,96 @@
       `;
     }
 
+    _importFloorplanEditorModule() {
+      return import(`/ihome/floorplan-editor.js?v=${CARD_VERSION}`);
+    }
+
+    async _renderConfiguredFloorplan() {
+      if (this._customElement) { this._customElement.hass = this._hass; return; }
+      if (this._customLoading) return;
+      const revision = this._customRevision;
+      if (this._customFailedRevision === revision) return;
+      this._customLoading = true;
+      try {
+        await this._importFloorplanEditorModule();
+        if (revision !== this._customRevision || !this.isConnected) return;
+        const child = document.createElement('ihome-configured-floorplan');
+        child.setSource(this._config);
+        child.hass = this._hass;
+        this._customElement = child;
+        const host = this._stageEl.querySelector('.fp-webgl-host');
+        this._stageEl.classList.add('is-custom-floorplan');
+        this._stageEl.classList.remove('night', 'is-fullscreen');
+        this._stageEl.style.background = '';
+        this._stageEl.style.aspectRatio = '';
+        this._stageEl.style.height = '';
+        this._stageEl.style.overflow = '';
+        if (typeof host.replaceChildren === 'function') host.replaceChildren(child);
+        else {
+          host.textContent = '';
+          host.appendChild(child);
+        }
+      } catch (e) {
+        if (revision !== this._customRevision || !this.isConnected) return;
+        this._customFailedRevision = revision;
+        const host = this._stageEl?.querySelector('.fp-webgl-host');
+        if (host) {
+          const box = document.createElement('div');
+          box.className = 'fp-custom-error';
+          box.setAttribute('role', 'alert');
+          const msg = document.createElement('p');
+          msg.textContent = `配置器模块加载失败：${e?.message || e}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fp-custom-retry';
+          btn.textContent = '重试加载';
+          btn.onclick = () => {
+            if (this._customFailedRevision === revision) {
+              this._customFailedRevision = null;
+              this._renderConfiguredFloorplan();
+            }
+          };
+          box.appendChild(msg);
+          box.appendChild(btn);
+          if (typeof host.replaceChildren === 'function') host.replaceChildren(box);
+          else {
+            host.textContent = '';
+            host.appendChild(box);
+          }
+        }
+      } finally {
+        this._customLoading = false;
+        if (
+          revision !== this._customRevision &&
+          this.isConnected &&
+          (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) &&
+          this._customFailedRevision !== this._customRevision
+        ) {
+          this._renderConfiguredFloorplan();
+        }
+      }
+    }
+
     _render() {
       if (this._controlGesture) return;
       this._ensureDom();
       const root = this.shadowRoot;
       if (!root) return;
+      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
+        for (const slot of ['.fp-header-slot', '.fp-controls-slot', '.fp-drawer-slot', '.fp-overlay-slot', '.fp-hud-slot']) {
+          const element = root.querySelector(slot); if (element) element.innerHTML = '';
+        }
+        if (this._stageEl) {
+          this._stageEl.classList.add('is-custom-floorplan');
+          this._stageEl.classList.remove('night', 'is-fullscreen');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
+        }
+        this._renderConfiguredFloorplan();
+        return;
+      }
 
       const showLights = Boolean(this._layers.lights);
       const showHeat = Boolean(this._layers.heating);

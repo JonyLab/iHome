@@ -3571,10 +3571,31 @@ export class IHome3DScene {
   }
 
   dispose() {
+    if (this._disposed) return;
     this._disposed = true;
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this._cleanupListeners) this._cleanupListeners();
+    const geometries = new Set(), materials = new Set(), textures = new Set();
+    this.scene.traverse((object) => {
+      if (object.geometry) geometries.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (!material) continue;
+        materials.add(material);
+        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      }
+      object.shadow?.map?.dispose();
+    });
+    for (const value of Object.values(this)) {
+      if (value?.isTexture) textures.add(value);
+      if (value?.isMaterial) materials.add(value);
+      if (value?.isBufferGeometry) geometries.add(value);
+    }
+    for (const value of Object.values(this._skyTextures || {})) if (value?.isTexture) textures.add(value);
+    for (const texture of textures) texture.dispose();
+    for (const material of materials) material.dispose();
+    for (const geometry of geometries) geometry.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss?.();
     if (this.canvas && this.canvas.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);
     }
