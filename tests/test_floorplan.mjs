@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createExample,parseFloorplan,serializeFloorplan,toWorld,deviceStates,loadFloorplan,validateLocalPath,LIMITS} from '../custom_components/ihome/frontend/floorplan-model.js';
+import vm from 'node:vm';
+import * as THREE from '../custom_components/ihome/frontend/three.module.min.js';
+import {createExample,parseFloorplan,serializeFloorplan,toWorld,deviceStates,loadFloorplan,validateLocalPath,stripXmlControlChars,LIMITS} from '../custom_components/ihome/frontend/floorplan-model.js';
 import {FloorplanDocument} from '../custom_components/ihome/frontend/floorplan-document.js';
-import {buildFloorplanGeometry,disposeTree} from '../custom_components/ihome/frontend/floorplan-scene.js';
+import {MAX_POINT_LIGHTS,buildFloorplanGeometry,updateFloorplanDevices,disposeTree,ConfiguredFloorplanScene} from '../custom_components/ihome/frontend/floorplan-scene.js';
+import {IHome3DScene} from '../custom_components/ihome/frontend/ihome-3d.js';
 const fixture=()=>createExample();
 const bad=(change,pattern)=>{const p=fixture();change(p);assert.throws(()=>parseFloorplan(p),pattern);};
 test('synthetic example validates, clones, and roundtrips without HA state',()=>{const p=fixture(),result=parseFloorplan(p);assert.deepEqual(result,p);assert.notEqual(result,p);assert.deepEqual(parseFloorplan(serializeFloorplan(p)),p);assert.deepEqual(JSON.parse(fs.readFileSync(new URL('../custom_components/ihome/frontend/floorplan-example.json',import.meta.url))),p);});
@@ -51,4 +54,550 @@ test('history is bounded, room geometry undo restores exact points and wall dele
 test('loading propagates abort and rejects HTTP failures without service calls',async()=>{
   const controller=new AbortController();controller.abort();await assert.rejects(loadFloorplan('/local/a.json',{signal:controller.signal,fetcher:async(path,opts)=>{opts.signal.throwIfAborted();}}));
   await assert.rejects(loadFloorplan('/local/a.json',{fetcher:async()=>new Response('missing',{status:404})}),/HTTP 404/);
+});
+
+test('NB8a: loadFloorplan works without AbortSignal.any or AbortSignal.timeout',async()=>{
+  const origAny=AbortSignal.any, origTimeout=AbortSignal.timeout;
+  AbortSignal.any=undefined; AbortSignal.timeout=undefined;
+  try {
+    const ok=await loadFloorplan('/local/a.json',{fetcher:async()=>new Response(serializeFloorplan(fixture()))});
+    assert.deepEqual(ok,fixture());
+    const ctrl=new AbortController();
+    const pending=loadFloorplan('/local/a.json',{signal:ctrl.signal,fetcher:(_p,opts)=>new Promise((_res,rej)=>{opts.signal.addEventListener('abort',()=>rej(new Error('ABORTED')));})});
+    ctrl.abort();
+    await assert.rejects(pending,/ABORTED/);
+    await assert.rejects(loadFloorplan('/local/a.json',{timeoutMs:15,fetcher:(_p,opts)=>new Promise((_res,rej)=>{opts.signal.addEventListener('abort',()=>rej(opts.signal.reason||new Error('TIMEOUT')));})}),/超时|Timeout/);
+  } finally {
+    AbortSignal.any=origAny; AbortSignal.timeout=origTimeout;
+  }
+});
+
+test('NB7: FloorplanDocument.move rejects invalid kind and out-of-bounds vertex indices',()=>{
+  const d=new FloorplanDocument();
+  const before=d.export();
+  assert.throws(()=>d.move('walls','wall-a',0,[1,1]),/仅支持房间顶点与设备拖动/);
+  assert.throws(()=>d.move('bogus','room-a',0,[1,1]),/仅支持房间顶点与设备拖动/);
+  assert.throws(()=>d.move('rooms','room-a',4,[0,2]),/顶点索引越界/);
+  assert.throws(()=>d.move('rooms','room-a',-1,[0,2]),/顶点索引越界/);
+  assert.throws(()=>d.move('rooms','room-a',1.5,[0,2]),/顶点索引越界/);
+  assert.throws(()=>d.move('rooms','room-a',NaN,[0,2]),/顶点索引越界/);
+  assert.throws(()=>d.remove('bogus','room-a'),/不支持的对象类型/);
+  assert.equal(d.plan.rooms[0].polygon.length,4);
+  assert.equal(d.export(),before);
+});
+
+test('B3 & NB8b: 256-light scene caps PointLight pool, syncs emissive for all lights, and guards disposed updates',()=>{
+  const p=fixture();
+  p.devices=Array.from({length:LIMITS.devices},(_,i)=>({
+    id:`light-${i}`,
+    kind:'light',
+    roomId:'room-a',
+    position:[0.2+(i%16)*0.2,0.2+Math.floor(i/16)*0.2],
+    elevation:2.4,
+    entityId:`light.example_${i}`,
+  }));
+  const model=buildFloorplanGeometry(p);
+  let pointLightNodes=0;
+  model.group.traverse(o=>{if(o.isPointLight)pointLightNodes++;});
+  assert.equal(model.devices.size,256);
+  assert.ok(MAX_POINT_LIGHTS<=12,'MAX_POINT_LIGHTS must stay safely bounded');
+  assert.equal(model.pointLights.length,MAX_POINT_LIGHTS);
+  assert.equal(pointLightNodes,MAX_POINT_LIGHTS);
+
+  // All 256 lights ON: all 256 meshes get emissive, exactly MAX_POINT_LIGHTS active PointLights
+  const allOn={states:Object.fromEntries(p.devices.map(d=>[d.entityId,{state:'on'}]))};
+  updateFloorplanDevices(model,allOn);
+  for(const d of p.devices){
+    assert.equal(model.devices.get(d.id).mesh.material.emissive.getHex(),0xd69b42);
+  }
+  assert.equal(model.pointLights.filter(l=>l.intensity>0).length,MAX_POINT_LIGHTS);
+  assert.deepEqual(model.pointLights[0].position.toArray(),model.devices.get('light-0').mesh.position.toArray());
+
+  // Turning first 8 lights OFF reassigns pool to lights 8..15
+  for(let i=0;i<MAX_POINT_LIGHTS;i++)allOn.states[`light.example_${i}`]={state:'off'};
+  updateFloorplanDevices(model,allOn);
+  assert.equal(model.devices.get('light-0').mesh.material.emissive.getHex(),0);
+  assert.equal(model.devices.get('light-0').light,null);
+  assert.deepEqual(model.pointLights[0].position.toArray(),model.devices.get(`light-${MAX_POINT_LIGHTS}`).mesh.position.toArray());
+
+  // ConfiguredFloorplanScene.dispose() releases pool and update() after dispose is a safe no-op
+  let renderCalls=0, abortCalls=0, disconnectCalls=0, rendererDisposed=0, contextLost=0, canvasRemoved=0;
+  const fakeScene={
+    disposed:false,
+    scene:model.group,
+    model,
+    events:{abort(){abortCalls++;}},
+    observer:{disconnect(){disconnectCalls++;}},
+    renderer:{dispose(){rendererDisposed++;},forceContextLoss(){contextLost++;}},
+    canvas:{remove(){canvasRemoved++;}},
+    render(){renderCalls++;},
+  };
+  ConfiguredFloorplanScene.prototype.dispose.call(fakeScene);
+  assert.equal(fakeScene.disposed,true);
+  assert.equal(abortCalls,1);
+  assert.equal(disconnectCalls,1);
+  assert.equal(rendererDisposed,1);
+  assert.equal(contextLost,1);
+  assert.equal(canvasRemoved,1);
+  assert.equal(model.pointLights.length,0);
+  assert.equal(model.devices.get(`light-${MAX_POINT_LIGHTS}`).light,null);
+
+  // Calling update() after dispose does nothing and does not call render()
+  const beforeHex=model.devices.get('light-0').mesh.material.emissive.getHex();
+  ConfiguredFloorplanScene.prototype.update.call(fakeScene,{states:{'light.example_0':{state:'on'}}});
+  assert.equal(renderCalls,0);
+  assert.equal(model.devices.get('light-0').mesh.material.emissive.getHex(),beforeHex);
+});
+
+test('ihome-3d.js dispose deduplicates shared GPU resources, cleans skyTextures/shadow maps, and is idempotent',()=>{
+  const counts={geo:0,mat:0,tex:0,sky:0,shadow:0,renderer:0,loss:0,cleanup:0,raf:0};
+  const sharedGeo=new THREE.BoxGeometry(1,1,1);
+  sharedGeo.addEventListener('dispose',()=>counts.geo++);
+  const sharedTex=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+  sharedTex.addEventListener('dispose',()=>counts.tex++);
+  const sharedMat=new THREE.MeshStandardMaterial({map:sharedTex});
+  sharedMat.addEventListener('dispose',()=>counts.mat++);
+  const skyTex=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);
+  skyTex.addEventListener('dispose',()=>counts.sky++);
+
+  const scene=new THREE.Scene();
+  scene.add(new THREE.Mesh(sharedGeo,sharedMat));
+  scene.add(new THREE.Mesh(sharedGeo,[sharedMat]));
+  const sun=new THREE.DirectionalLight(0xffffff,1);
+  sun.shadow.map={dispose(){counts.shadow++;}};
+  scene.add(sun);
+
+  let removed=false;
+  const fakeCanvas={parentNode:{removeChild(el){if(el===fakeCanvas)removed=true;fakeCanvas.parentNode=null;}}};
+  const origCancel=globalThis.cancelAnimationFrame;
+  globalThis.cancelAnimationFrame=id=>{if(id===42)counts.raf++;};
+  try {
+    const inst={
+      _disposed:false,
+      _raf:42,
+      _cleanupListeners(){counts.cleanup++;},
+      scene,
+      _skyTextures:{night:skyTex,duplicate:skyTex},
+      _extraTexture:sharedTex,
+      renderer:{dispose(){counts.renderer++;},forceContextLoss(){counts.loss++;}},
+      canvas:fakeCanvas,
+    };
+    IHome3DScene.prototype.dispose.call(inst);
+    IHome3DScene.prototype.dispose.call(inst); // idempotent second call
+    assert.equal(inst._disposed,true);
+    assert.equal(counts.raf,1);
+    assert.equal(counts.cleanup,1);
+    assert.equal(counts.geo,1);
+    assert.equal(counts.mat,1);
+    assert.equal(counts.tex,1);
+    assert.equal(counts.sky,1);
+    assert.equal(counts.shadow,1);
+    assert.equal(counts.renderer,1);
+    assert.equal(counts.loss,1);
+    assert.equal(removed,true);
+  } finally {
+    globalThis.cancelAnimationFrame=origCancel;
+  }
+});
+
+// Lightweight DOM harness to instantiate and test IHomeFloorplanEditor directly in Node
+function createEditorDomHarness() {
+  const listeners=new Map();
+  const decode=s=>String(s).replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  class MiniNode {
+    constructor(tag='div',attrs={}){
+      this.tagName=tag.toUpperCase();
+      this.attrs=attrs;
+      this.id=attrs.id||'';
+      this.disabled=Object.hasOwn(attrs,'disabled');
+      this.value=attrs.value!==undefined?decode(attrs.value):'';
+      this.textContent='';
+      this.options=[];
+      this.files=[];
+      this.dataset={};
+      this.onclick=null;
+      this.onchange=null;
+      this.onpointerdown=null;
+      this.onpointermove=null;
+      this.onpointerup=null;
+      this.onpointercancel=null;
+      this.onlostpointercapture=null;
+      this._captured=new Set();
+    }
+    click(){if(!this.disabled&&this.onclick)return this.onclick({target:this});}
+    setAttribute(k,v){this.attrs[k]=String(v);}
+    getAttribute(k){return this.attrs[k]??null;}
+    setPointerCapture(id){this._captured.add(id);}
+    hasPointerCapture(id){return this._captured.has(id);}
+    releasePointerCapture(id){this._captured.delete(id);}
+    getScreenCTM(){return this._ctm??null;}
+    querySelector(){return null;}
+    closest(){return null;}
+    replaceChildren(...nodes){this._children=nodes;}
+  }
+  function parseAttrs(str){
+    const attrs={};
+    const re=/([a-zA-Z0-9_-]+)(?:\s*=\s*"([^"]*)")?/g;
+    let m;
+    while((m=re.exec(str))!==null){attrs[m[1]]=m[2]!==undefined?m[2]:'';}
+    return attrs;
+  }
+  class MiniShadowRoot {
+    constructor(){this._html='';this.byId=new Map();this.alertEl=null;this.svgEl=null;}
+    set innerHTML(html){
+      this._html=String(html);
+      this.byId.clear();
+      this.alertEl=new MiniNode('p',{role:'alert'});
+      this.svgEl=null;
+      const tagRe=/<(button|select|input|textarea|svg|div)\b([^>]*)>/g;
+      let m;
+      while((m=tagRe.exec(this._html))!==null){
+        const tag=m[1], attrs=parseAttrs(m[2]);
+        const node=new MiniNode(tag,attrs);
+        if(tag==='svg')this.svgEl=node;
+        if(tag==='textarea'){
+          const end=this._html.indexOf('</textarea>',m.index+m[0].length);
+          if(end>=0)node.value=decode(this._html.slice(m.index+m[0].length,end));
+        }
+        if(tag==='select'){
+          const end=this._html.indexOf('</select>',m.index+m[0].length);
+          if(end>=0){
+            const inner=this._html.slice(m.index+m[0].length,end);
+            const optRe=/<option\b([^>]*)>([\s\S]*?)<\/option>/g;
+            let om;
+            while((om=optRe.exec(inner))!==null){
+              const oa=parseAttrs(om[1]);
+              const val=oa.value!==undefined?decode(oa.value):decode(om[2]);
+              const selected=Object.hasOwn(oa,'selected');
+              node.options.push({value:val,selected,text:decode(om[2])});
+            }
+            const chosen=node.options.find(o=>o.selected)||node.options[0];
+            node.value=chosen?chosen.value:'';
+          }
+        }
+        if(node.id)this.byId.set(node.id,node);
+      }
+    }
+    get innerHTML(){return this._html;}
+    querySelector(sel){
+      if(sel==='[role=alert]')return this.alertEl;
+      if(sel==='svg')return this.svgEl;
+      if(sel.startsWith('#'))return this.byId.get(sel.slice(1))||null;
+      return null;
+    }
+  }
+  class MiniHTMLElement {
+    constructor(){this.isConnected=true;}
+    attachShadow(){this.shadowRoot=new MiniShadowRoot();return this.shadowRoot;}
+  }
+  const win={
+    customCards:[],
+    confirm:()=>true,
+    addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},
+    removeEventListener(type,fn){listeners.get(type)?.delete(fn);},
+    dispatchEvent(evt){for(const fn of listeners.get(evt.type)||[])fn(evt);},
+  };
+  return {MiniHTMLElement,MiniNode,win};
+}
+
+let editorModulePromise;
+async function loadEditorModule(){
+  if(!editorModulePromise){
+    const harness=createEditorDomHarness();
+    globalThis.HTMLElement=harness.MiniHTMLElement;
+    globalThis.window=harness.win;
+    globalThis.customElements={_m:new Map(),get(n){return this._m.get(n);},define(n,c){this._m.set(n,c);}};
+    editorModulePromise=import('../custom_components/ihome/frontend/floorplan-editor.js').then(mod=>({...mod,harness}));
+  }
+  return editorModulePromise;
+}
+
+test('B1: editor keeps selection and <select> synced across add/delete/undo/redo, wall-only plans, and empty docs',async()=>{
+  const {IHomeFloorplanEditor}=await loadEditorModule();
+  const editor=new IHomeFloorplanEditor();
+  editor.connectedCallback();
+  const $=s=>editor.shadowRoot.querySelector(s);
+
+  // Add room -> delete selected -> selection syncs to room-a and matches <select>
+  $('#kind').value='rooms';
+  $('#add').click();
+  assert.equal(editor.selection.id,'new-1');
+  assert.equal($('#select').value,'rooms:new-1');
+
+  $('#delete').click();
+  assert.deepEqual(editor.selection,{kind:'rooms',id:'room-a'});
+  assert.equal($('#select').value,'rooms:room-a');
+  assert.equal($('#name').value,'示例房间 A');
+  assert.ok($('#properties').value.includes('"room-a"'));
+
+  // Add then undo -> selection falls back to room-a instead of dangling new-1
+  $('#kind').value='rooms';
+  $('#add').click();
+  assert.equal(editor.selection.id,'new-1');
+  $('#undo').click();
+  assert.deepEqual(editor.selection,{kind:'rooms',id:'room-a'});
+  assert.equal($('#select').value,'rooms:room-a');
+  $('#redo').click();
+  assert.equal(editor.doc.plan.rooms.length,3);
+  assert.equal($('#select').value,`${editor.selection.kind}:${editor.selection.id}`);
+
+  // Wall-only valid config (no rooms) -> selection syncs to walls[0]
+  const wallOnly={...fixture(),rooms:[],openings:[],devices:[],walls:[fixture().walls[0]]};
+  editor.doc.commit(wallOnly);
+  editor.selection={kind:'rooms',id:'room-a'};
+  editor.render();
+  assert.deepEqual(editor.selection,{kind:'walls',id:'wall-a'});
+  assert.equal($('#select').value,'walls:wall-a');
+  assert.equal($('#delete').disabled,false);
+
+  // Delete last remaining object -> empty doc sets selection=null and disables edit/apply/delete buttons
+  $('#delete').click();
+  assert.equal(editor.selection,null);
+  assert.equal($('#select').disabled,true);
+  assert.equal($('#name').disabled,true);
+  assert.equal($('#apply-fields').disabled,true);
+  assert.equal($('#properties').disabled,true);
+  assert.equal($('#apply').disabled,true);
+  assert.equal($('#delete').disabled,true);
+  editor.disconnectedCallback();
+});
+
+test('NB2, NB3, NB4, NB5, NB6 & NB8c: viewBox, drag guards, file reset, meta validation, smart openings, SVG control char stripping',async()=>{
+  const {IHomeFloorplanEditor,findOpeningSlot,harness}=await loadEditorModule();
+  const editor=new IHomeFloorplanEditor();
+  editor.connectedCallback();
+  const $=s=>editor.shadowRoot.querySelector(s);
+
+  // NB2: viewBox covers walls beyond rooms, wall-only plans, devices, and empty plan
+  const wallOnly={...fixture(),rooms:[],openings:[],devices:[],walls:[{id:'far-wall',start:[12,15],end:[20,18],height:2.7,thickness:0.15}]};
+  editor.doc.commit(wallOnly);
+  editor.render();
+  const [vx,vy,vw,vh]=editor.viewBox;
+  assert.ok(vx<=12 && vx+vw>=20,'viewBox X must cover wall-only span');
+  assert.ok(vy<=-18 && vy+vh>=-15,'viewBox Y must cover wall-only span');
+  editor.doc.commit({...fixture(),rooms:[],walls:[],openings:[],devices:[]});
+  editor.render();
+  assert.deepEqual(editor.viewBox,[-1,-6,10,7]);
+
+  // Restore example
+  editor.doc.commit(fixture());
+  editor.render();
+
+  // NB3: null getScreenCTM during pointermove does not throw; lostpointercapture & Escape cancel drag
+  const svg=$('svg');
+  svg._ctm=null;
+  editor.drag={kind:'devices',id:'light-a',index:0,pointerId:7,position:null};
+  assert.doesNotThrow(()=>svg.onpointermove({clientX:10,clientY:20}));
+  svg.onlostpointercapture();
+  assert.equal(editor.drag,null);
+  editor.drag={kind:'devices',id:'light-a',index:0,pointerId:8,position:[2.5,2]};
+  harness.win.dispatchEvent({type:'keydown',key:'Escape'});
+  assert.equal(editor.drag,null);
+
+  // NB4: file input value resets in finally on invalid JSON, oversized file, and valid file
+  const fileInput=$('#file');
+  fileInput.value='C:\\fakepath\\bad.json';
+  await fileInput.onchange({target:{...fileInput,set value(v){fileInput.value=v;},get value(){return fileInput.value;},files:[{size:10,async text(){return '{bad';}}]}});
+  assert.equal(fileInput.value,'');
+  assert.match($('[role=alert]').textContent,/JSON 格式/);
+
+  fileInput.value='C:\\fakepath\\huge.json';
+  await fileInput.onchange({target:{...fileInput,set value(v){fileInput.value=v;},get value(){return fileInput.value;},files:[{size:LIMITS.bytes+5,async text(){return '{}';}}]}});
+  assert.equal(fileInput.value,'');
+  assert.match($('[role=alert]').textContent,/1 MiB/);
+
+  // NB5: #apply-meta rejects null, arrays, and primitives with clear Chinese error
+  for(const badMeta of ['null','[]','123','true','"text"']){
+    $('#meta').value=badMeta;
+    $('#apply-meta').click();
+    assert.match($('[role=alert]').textContent,/全局属性必须是 JSON 对象/);
+  }
+
+  // NB6: consecutive opening additions find non-overlapping slots and adapt to short/low walls
+  const beforeOpenings=editor.doc.plan.openings.length;
+  for(let i=0;i<3;i++){
+    $('#kind').value='openings';
+    $('#add').click();
+  }
+  assert.equal(editor.doc.plan.openings.length,beforeOpenings+3);
+  const shortWallPlan={...fixture(),rooms:[],openings:[],devices:[],walls:[{id:'short-w',start:[0,0],end:[0.5,0],height:1.4,thickness:0.15}]};
+  const slot=findOpeningSlot(shortWallPlan);
+  assert.equal(slot.wallId,'short-w');
+  assert.equal(slot.width,0.5);
+  assert.equal(slot.height,1.4);
+  shortWallPlan.openings.push({id:'o1',kind:'door',...slot});
+  assert.throws(()=>findOpeningSlot(shortWallPlan),/无可用空闲区间/);
+
+  // NB8c: SVG export strips illegal XML ASCII control characters
+  assert.equal(stripXmlControlChars('A\u0000B\u0007C\u001fD\u007fE'),'ABCDE');
+  const ctrlPlan=fixture();
+  ctrlPlan.rooms[0].name='测试\u0000房间\u0007\u001fA';
+  editor.doc.commit(ctrlPlan);
+  const svgMarkup=editor.svg();
+  assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(svgMarkup));
+  assert.ok(svgMarkup.includes('测试房间A'));
+  editor.disconnectedCallback();
+});
+
+test('B2 & NB1: ihome-cards.js uses versioned floorplan-editor import, guards stale rejection, circuit-breaks hass storms, and clears errors on default switch',async()=>{
+  const cardSource=fs.readFileSync(new URL('../custom_components/ihome/frontend/ihome-cards.js',import.meta.url),'utf8');
+  assert.match(cardSource,/import\(`\/ihome\/floorplan-editor\.js\?v=\$\{CARD_VERSION\}`\)/,'NB1: dynamic import must include ?v=${CARD_VERSION}');
+
+  // Execute ihome-cards.js in a minimal vm sandbox to exercise IHomeFloorplanCard B2 paths
+  const registry=new Map();
+  class MockEl {
+    constructor(tag='div',classes=[]){
+      this.tagName=tag.toUpperCase();
+      this.classList={_s:new Set(classes),add(...c){c.forEach(x=>this._s.add(x));},remove(...c){c.forEach(x=>this._s.delete(x));},toggle(c,f){const on=f===undefined?!this._s.has(c):Boolean(f);if(on)this._s.add(c);else this._s.delete(c);return on;},contains(c){return this._s.has(c);}};
+      this.style={};
+      this.children=[];
+      this.parentNode=null;
+      this.isConnected=true;
+      this.attrs={};
+      this.textContent='';
+      this.shadowRoot=null;
+    }
+    set className(v){this.classList._s=new Set(String(v||'').split(/\s+/).filter(Boolean));}
+    get className(){return Array.from(this.classList._s).join(' ');}
+    setAttribute(k,v){this.attrs[k]=String(v);}
+    attachShadow(){this.shadowRoot=new MockEl('shadow');return this.shadowRoot;}
+    appendChild(el){el.parentNode=this;this.children.push(el);return el;}
+    replaceChildren(...nodes){this.children=[];this.textContent='';for(const n of nodes)this.appendChild(n);}
+    remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(c=>c!==this);this.parentNode=null;}
+    set innerHTML(val){
+      this._html=String(val||'');
+      this.children=[];
+      const stack=[this];
+      const tokenRe=/<(\/?)(div|section|header|button|p|span)\b([^>]*)>/gi;
+      let m;
+      while((m=tokenRe.exec(this._html))!==null){
+        const closing=Boolean(m[1]), tag=m[2].toLowerCase(), attrs=m[3]||'';
+        if(closing){
+          if(stack.length>1)stack.pop();
+        } else {
+          const clsMatch=/class="([^"]+)"/.exec(attrs);
+          const node=new MockEl(tag,clsMatch?clsMatch[1].split(/\s+/).filter(Boolean):[]);
+          stack[stack.length-1].appendChild(node);
+          if(!attrs.trim().endsWith('/'))stack.push(node);
+        }
+      }
+    }
+    get innerHTML(){return this._html||'';}
+    querySelector(sel){
+      if(sel.startsWith('.')){
+        const cls=sel.slice(1);
+        for(const c of this.children){
+          if(c.classList.contains(cls))return c;
+          const nested=c.querySelector(sel);
+          if(nested)return nested;
+        }
+      }
+      return null;
+    }
+    querySelectorAll(){return [];}
+    addEventListener(){}
+    removeEventListener(){}
+  }
+  const sandbox={
+    console:{info(){},warn(){},error(){}},
+    HTMLElement:MockEl,
+    customElements:{get:n=>registry.get(n),define:(n,c)=>registry.set(n,c)},
+    document:{
+      createElement:tag=>new MockEl(tag),
+      body:new MockEl('body'),
+      documentElement:new MockEl('html'),
+      querySelector:()=>null,
+      querySelectorAll:()=>[],
+      addEventListener(){},
+      removeEventListener(){},
+    },
+    window:{
+      customCards:[],
+      location:{pathname:'/'},
+      matchMedia:()=>({matches:false}),
+      addEventListener(){},
+      removeEventListener(){},
+    },
+    navigator:{userAgent:'node'},
+    setTimeout,clearTimeout,
+    URL,
+  };
+  sandbox.window.document=sandbox.document;
+  vm.runInNewContext(cardSource,sandbox);
+
+  const CardClass=registry.get('ihome-floorplan-card');
+  assert.ok(CardClass);
+
+  // Case 1: Stale import rejection after switching back to default mode must NOT touch active default 3D canvas
+  const card=new CardClass();
+  let rejectFirst;
+  let importCalls=0;
+  let defaultSceneDisposed=0;
+  card._importFloorplanEditorModule=()=>{importCalls++;return new Promise((_res,rej)=>{rejectFirst=rej;});};
+  card._init3D=function(){
+    if(this._config.floorplan!==undefined||this._config.floorplan_url!==undefined)return;
+    const host=this._stageEl.querySelector('.fp-webgl-host');
+    const canvas=new MockEl('canvas',['default-3d-canvas']);
+    host.appendChild(canvas);
+    this._scene3d={canvas,dispose(){defaultSceneDisposed++;},updateState(){},setAtmosphere(){},resize(){}};
+  };
+  card.setConfig({floorplan_url:'/ihome/floorplan-example.json',default_fullscreen:false});
+  assert.equal(importCalls,1);
+  // Switch back to default mode before custom import settles
+  card.setConfig({title:'我的家',default_fullscreen:false});
+  const host=card._stageEl.querySelector('.fp-webgl-host');
+  assert.ok(host.querySelector('.default-3d-canvas'),'default 3D canvas should be mounted');
+  rejectFirst(new Error('network boom'));
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(defaultSceneDisposed,0);
+  assert.ok(host.querySelector('.default-3d-canvas'),'stale rejection must NOT wipe default 3D canvas');
+  assert.equal(host.querySelector('.fp-custom-error'),null);
+
+  // Case 2: Failed current revision circuit-breaks repeated hass pushes, allows explicit retry, and clears error on default switch
+  const card2=new CardClass();
+  let calls2=0;
+  let shouldFail=true;
+  card2._importFloorplanEditorModule=async()=>{
+    calls2++;
+    if(shouldFail)throw new Error('500 error');
+  };
+  card2._init3D=function(){
+    if(this._config.floorplan!==undefined||this._config.floorplan_url!==undefined)return;
+    const h=this._stageEl.querySelector('.fp-webgl-host');
+    h.appendChild(new MockEl('canvas',['default-3d-canvas']));
+    this._scene3d={dispose(){},updateState(){},setAtmosphere(){},resize(){}};
+  };
+  card2.setConfig({floorplan:fixture(),default_fullscreen:false});
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(calls2,1);
+  const host2=card2._stageEl.querySelector('.fp-webgl-host');
+  assert.ok(host2.querySelector('.fp-custom-error'),'error node should be shown');
+
+  // Repeated hass pushes must NOT re-trigger import()
+  for(let i=0;i<5;i++)card2.hass={states:{},themes:{darkMode:true}};
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(calls2,1,'hass updates must be circuit-broken for failed revision');
+
+  // Switching from failed custom mode back to default mode clears residual error before mounting default 3D
+  card2.setConfig({title:'我的家',default_fullscreen:false});
+  assert.equal(host2.querySelector('.fp-custom-error'),null,'error placeholder must be cleared when switching to default mode');
+  assert.ok(host2.querySelector('.default-3d-canvas'),'default 3D canvas mounted cleanly');
+
+  // Explicit retry button clears circuit breaker and succeeds when module recovers
+  card2.setConfig({floorplan:fixture(),default_fullscreen:false});
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(calls2,2);
+  const retryBtn=host2.querySelector('.fp-custom-retry');
+  assert.ok(retryBtn,'retry button should be present');
+  shouldFail=false;
+  const origCreate=sandbox.document.createElement;
+  sandbox.document.createElement=tag=>{
+    const el=origCreate(tag);
+    if(tag==='ihome-configured-floorplan')el.setSource=cfg=>{el._src=cfg;};
+    return el;
+  };
+  retryBtn.onclick();
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(calls2,3,'explicit retry should re-attempt import');
+  assert.ok(card2._customElement,'retry recovery should mount custom element');
 });

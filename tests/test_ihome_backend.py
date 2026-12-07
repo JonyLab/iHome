@@ -676,5 +676,90 @@ class TestIHomeControlPreferences(unittest.TestCase):
         asyncio.run(run())
 
 
+class TestFloorplanFixtureServer(unittest.TestCase):
+    def test_whitelist_and_path_traversal_protection(self):
+        import http.client
+        import threading
+        from dev import floorplan_server
+
+        # Pure route resolver checks
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/ihome/floorplan-editor.js?v=1.2.30"),
+            "/custom_components/ihome/frontend/floorplan-editor.js",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/ihome/floorplan-example.json"),
+            "/custom_components/ihome/frontend/floorplan-example.json",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/dev/floorplan_config_preview.html"),
+            "/dev/floorplan_config_preview.html",
+        )
+        self.assertEqual(
+            floorplan_server.resolve_fixture_route("/dev/floorplan_smoke.js"),
+            "/dev/floorplan_smoke.js",
+        )
+        for blocked in (
+            "/",
+            "/README.md",
+            "/ihome/unknown.js",
+            "/ihome/../__init__.py",
+            "/ihome/%2e%2e/__init__.py",
+            "/ihome/..%2f__init__.py",
+            "/ihome/sub/floorplan-editor.js",
+            "/dev/floorplan_server.py",
+            "/dev/../README.md",
+            "/custom_components/ihome/__init__.py",
+            "/.git/config",
+            "/ihome\\floorplan-editor.js",
+        ):
+            self.assertIsNone(
+                floorplan_server.resolve_fixture_route(blocked),
+                f"Expected blocked route to return None: {blocked}",
+            )
+
+        # Live loopback HTTP server check (ephemeral port 0)
+        class QuietHandler(floorplan_server.Handler):
+            def log_message(self, format, *args):
+                pass
+
+        server = floorplan_server.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            def get(path: str) -> tuple[int, bytes]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("GET", path)
+                    resp = conn.getresponse()
+                    return resp.status, resp.read()
+                finally:
+                    conn.close()
+
+            status, body = get("/ihome/floorplan-editor.js?v=1.2.30")
+            self.assertEqual(status, 200)
+            self.assertIn(b"IHomeFloorplanEditor", body)
+
+            status, body = get("/dev/floorplan_config_preview.html")
+            self.assertEqual(status, 200)
+            self.assertIn(b"ihome-floorplan-editor", body)
+
+            for blocked in (
+                "/ihome/../__init__.py",
+                "/ihome/%2e%2e/__init__.py",
+                "/ihome/does-not-exist.js",
+                "/dev/floorplan_server.py",
+                "/custom_components/ihome/__init__.py",
+                "/.git/config",
+            ):
+                status, _ = get(blocked)
+                self.assertEqual(status, 404, f"Expected 404 for {blocked}")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+
 if __name__ == "__main__":
     unittest.main()
