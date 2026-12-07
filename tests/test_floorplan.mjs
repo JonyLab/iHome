@@ -449,8 +449,9 @@ test('NB2, NB3, NB4, NB5, NB6 & NB8c: viewBox, drag guards, file reset, meta val
   overlappingPlan.openings[2].width=0.205;
   assert.throws(()=>parseFloorplan(overlappingPlan),/重叠/);
 
-  // Editor narrow-screen guard: select, input constrained to max-width: 100%; box-sizing: border-box
-  assert.match(editor.shadowRoot.innerHTML,/select,input\{[^}]*max-width:100%;box-sizing:border-box/, 'editor select/input must set max-width: 100%; box-sizing: border-box');
+  // Editor narrow-screen guard & dark preview protection: select, input constrained to max-width: calc(100% - 8px)
+  assert.match(editor.shadowRoot.innerHTML,/select,input\{[^}]*max-width:calc\(100% - 8px\);box-sizing:border-box/,'editor select/input must set max-width: calc(100% - 8px); box-sizing: border-box');
+  assert.match(editor.shadowRoot.innerHTML,/:host\{[^}]*--fp-card-bg:#111e30;--fp-text:#e2e8f0;/,'editor :host must declare --fp-card-bg and --fp-text to protect embedded 3D preview');
 
   // NB8c: SVG export strips illegal XML ASCII control characters
   assert.equal(stripXmlControlChars('A\u0000B\u0007C\u001fD\u007fE'),'ABCDE');
@@ -654,11 +655,74 @@ test('B2 & NB1: ihome-cards.js uses versioned floorplan-editor import, guards st
   assert.equal(card3._stageEl.classList.contains('is-custom-floorplan'),false);
   assert.ok(card3._stageEl.style.background,'returning to default mode should restore atmosphere background');
 
-  // Verify <ihome-configured-floorplan> host background/color and empty alert margin reset
+  // Verify <ihome-configured-floorplan> host background/color fallback chain and empty alert margin reset
   const {IHomeConfiguredFloorplan}=await loadEditorModule();
   const viewer=new IHomeConfiguredFloorplan();
   viewer.setSource({floorplan:fixture()});
-  assert.match(viewer.shadowRoot.innerHTML,/:host\{[^}]*background:var\(--fp-card-bg,var\(--ha-card-background,#111e30\)\);color:var\(--fp-text,var\(--primary-text-color,#e2e8f0\)\)/);
+  assert.match(viewer.shadowRoot.innerHTML,/:host\{[^}]*background:var\(--fp-card-bg,var\(--ha-card-background,var\(--card-background-color,#111e30\)\)\);color:var\(--fp-text,var\(--primary-text-color,#e2e8f0\)\)/);
   assert.match(viewer.shadowRoot.innerHTML,/\[role="alert"\]:empty\{[^}]*margin:0/);
   viewer.disconnectedCallback();
+});
+
+test('HA stock light theme contrast for standalone viewer and editor embedded 3D preview',async()=>{
+  const {IHomeConfiguredFloorplan,IHomeFloorplanEditor}=await loadEditorModule();
+  const parseHex=hex=>{const m=/^#([0-9a-f]{6})$/i.exec(hex.trim());assert.ok(m,`expected 6-digit hex color, got ${hex}`);const n=parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];};
+  const relLum=rgb=>rgb.map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((a,c,i)=>a+c*[0.2126,0.7152,0.0722][i],0);
+  const contrast=(c1,c2)=>{const l1=relLum(parseHex(c1)),l2=relLum(parseHex(c2));return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);};
+  const resolveCssVar=(expr,vars)=>{
+    let out=expr.trim();
+    while(out.startsWith('var(')&&out.endsWith(')')){
+      const inner=out.slice(4,-1);
+      let depth=0,comma=-1;
+      for(let i=0;i<inner.length;i++){
+        if(inner[i]==='(')depth++;
+        else if(inner[i]===')')depth--;
+        else if(inner[i]===','&&depth===0){comma=i;break;}
+      }
+      const name=(comma===-1?inner:inner.slice(0,comma)).trim();
+      const fallback=comma===-1?'':inner.slice(comma+1).trim();
+      out=Object.hasOwn(vars,name)&&vars[name]?vars[name].trim():fallback;
+    }
+    return out;
+  };
+  const parseHostDecls=html=>{
+    const hostMatch=/:host\{([^}]*)\}/.exec(html);
+    assert.ok(hostMatch,'missing :host rule');
+    const decls={};
+    for(const part of hostMatch[1].split(';')){
+      const idx=part.indexOf(':');
+      if(idx>0)decls[part.slice(0,idx).trim()]=part.slice(idx+1).trim();
+    }
+    return decls;
+  };
+
+  const viewer=new IHomeConfiguredFloorplan();
+  viewer.setSource({floorplan:fixture()});
+  const viewerDecls=parseHostDecls(viewer.shadowRoot.innerHTML);
+  viewer.disconnectedCallback();
+
+  const editor=new IHomeFloorplanEditor();
+  editor.connectedCallback();
+  const editorHtml=editor.shadowRoot.innerHTML;
+  const editorDecls=parseHostDecls(editorHtml);
+  editor.disconnectedCallback();
+
+  // Case 1: HA default light theme (only --card-background-color & --primary-text-color; NO --ha-card-background / --fp-card-bg)
+  const haStockLight={'--card-background-color':'#ffffff','--primary-text-color':'#212121'};
+  const standaloneBg=resolveCssVar(viewerDecls.background,haStockLight);
+  const standaloneFg=resolveCssVar(viewerDecls.color,haStockLight);
+  assert.equal(standaloneBg,'#ffffff','standalone viewer must fall back to --card-background-color in HA stock light theme');
+  assert.equal(standaloneFg,'#212121','standalone viewer must use --primary-text-color in HA stock light theme');
+  assert.ok(contrast(standaloneBg,standaloneFg)>=4.5,`standalone HA light contrast must be >= 4.5, got ${contrast(standaloneBg,standaloneFg).toFixed(2)}`);
+
+  // Case 2: Editor :host declares --fp-card-bg / --fp-text so embedded #preview-host stays dark with high contrast under HA stock light theme
+  assert.equal(editorDecls['--fp-card-bg'],'#111e30');
+  assert.equal(editorDecls['--fp-text'],'#e2e8f0');
+  assert.match(editorHtml,/select,input\{[^}]*max-width:calc\(100% - 8px\)/);
+  const editorInheritedVars={...haStockLight,'--fp-card-bg':editorDecls['--fp-card-bg'],'--fp-text':editorDecls['--fp-text']};
+  const previewBg=resolveCssVar(viewerDecls.background,editorInheritedVars);
+  const previewFg=resolveCssVar(viewerDecls.color,editorInheritedVars);
+  assert.equal(previewBg,'#111e30');
+  assert.equal(previewFg,'#e2e8f0');
+  assert.ok(contrast(previewBg,previewFg)>=4.5,`editor embedded 3D preview contrast must be >= 4.5, got ${contrast(previewBg,previewFg).toFixed(2)}`);
 });

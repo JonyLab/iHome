@@ -284,6 +284,66 @@ export async function runCardAnd3DSmoke(){
   }
   results.push(`contrast ${ratio.toFixed(2)}:1 & 4 devices unclipped`);
 
+  // Simulate HA stock light theme (--card-background-color:#ffffff; --primary-text-color:#212121; no --ha-card-background)
+  // and measure computed contrast for both standalone <ihome-configured-floorplan> and editor #preview-host 3D preview.
+  const rootStyle=document.documentElement.style;
+  const trackedVars=['--card-background-color','--primary-text-color','--ha-card-background','--fp-card-bg','--fp-text'];
+  const prevVars=Object.fromEntries(trackedVars.map(k=>[k,rootStyle.getPropertyValue(k)]));
+  let standaloneLight=null;
+  let editorPreviewHost=null;
+  try {
+    rootStyle.removeProperty('--ha-card-background');
+    rootStyle.removeProperty('--fp-card-bg');
+    rootStyle.removeProperty('--fp-text');
+    rootStyle.setProperty('--card-background-color','#ffffff');
+    rootStyle.setProperty('--primary-text-color','#212121');
+
+    standaloneLight=document.createElement('ihome-configured-floorplan');
+    standaloneLight.setSource({floorplan:createExample()});
+    document.body.append(standaloneLight);
+    await waitFor(()=>standaloneLight.scene&&standaloneLight.shadowRoot.querySelector('section div'),4000,'等待浅色主题独立 3D 渲染超时');
+    const standaloneBg=parseRgb(getComputedStyle(standaloneLight).backgroundColor);
+    const standaloneHeaderFg=parseRgb(getComputedStyle(standaloneLight.shadowRoot.querySelector('header')).color);
+    const standaloneSectionFg=parseRgb(getComputedStyle(standaloneLight.shadowRoot.querySelector('section')).color);
+    const standaloneHeaderRatio=standaloneBg&&standaloneHeaderFg?contrast(standaloneBg,standaloneHeaderFg):0;
+    const standaloneSectionRatio=standaloneBg&&standaloneSectionFg?contrast(standaloneBg,standaloneSectionFg):0;
+    assert(standaloneBg&&standaloneBg[0]===255&&standaloneBg[1]===255&&standaloneBg[2]===255,`HA 浅色主题独立卡片背景应为白色，实测 ${standaloneBg}`);
+    assert(standaloneHeaderRatio>=4.5&&standaloneSectionRatio>=4.5,`HA 浅色主题独立卡片对比度不足 (header ${standaloneHeaderRatio.toFixed(2)}:1, section ${standaloneSectionRatio.toFixed(2)}:1)`);
+    standaloneLight.remove();
+    standaloneLight=null;
+
+    const editorEl=document.querySelector('ihome-floorplan-editor');
+    assert(editorEl,'缺少页面上的 ihome-floorplan-editor');
+    const previewBtn=editorEl.shadowRoot.querySelector('#preview');
+    assert(previewBtn,'缺少编辑器 #preview 按钮');
+    editorPreviewHost=editorEl.shadowRoot.querySelector('#preview-host');
+    assert(editorPreviewHost,'缺少编辑器 #preview-host 容器');
+    previewBtn.click();
+    await waitFor(()=>{
+      const p=editorPreviewHost.querySelector('ihome-configured-floorplan');
+      return p&&p.scene&&p.shadowRoot.querySelector('section div');
+    },4000,'等待编辑器浅色主题预览 3D 超时');
+    const previewChild=editorPreviewHost.querySelector('ihome-configured-floorplan');
+    const previewBg=parseRgb(getComputedStyle(previewChild).backgroundColor);
+    const previewHeaderFg=parseRgb(getComputedStyle(previewChild.shadowRoot.querySelector('header')).color);
+    const previewSectionFg=parseRgb(getComputedStyle(previewChild.shadowRoot.querySelector('section')).color);
+    const previewHeaderRatio=previewBg&&previewHeaderFg?contrast(previewBg,previewHeaderFg):0;
+    const previewSectionRatio=previewBg&&previewSectionFg?contrast(previewBg,previewSectionFg):0;
+    assert(previewBg&&previewBg[0]===17&&previewBg[1]===30&&previewBg[2]===48,`编辑器预览 3D 应保持深色背景 #111e30，实测 ${previewBg}`);
+    assert(previewHeaderRatio>=4.5&&previewSectionRatio>=4.5,`编辑器预览 3D 浅色主题下对比度不足 (header ${previewHeaderRatio.toFixed(2)}:1, section ${previewSectionRatio.toFixed(2)}:1)`);
+    editorPreviewHost.replaceChildren();
+    editorPreviewHost=null;
+
+    results.push(`HA light theme contrast: standalone ${standaloneSectionRatio.toFixed(2)}:1, editor preview ${previewSectionRatio.toFixed(2)}:1`);
+  } finally {
+    standaloneLight?.remove();
+    editorPreviewHost?.replaceChildren();
+    for(const [k,v] of Object.entries(prevVars)){
+      if(v)rootStyle.setProperty(k,v);
+      else rootStyle.removeProperty(k);
+    }
+  }
+
   assert(window.serviceCalls.length===0,'测试触发了 HA 服务调用');
   results.push('zero HA calls');
   return results;
