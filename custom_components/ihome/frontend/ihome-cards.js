@@ -4517,6 +4517,10 @@
       this._domBuilt = false;
       this._scene3d = null;
       this._loading3d = false;
+      this._customRevision = 0;
+      this._customLoading = false;
+      this._customElement = null;
+      this._customFailedRevision = null;
       this._resizeObserver = null;
       this._projected = { rooms: {}, purifiers: {}, acs: {}, fixtures: {} };
       this._optimistic = new Map();
@@ -4568,18 +4572,25 @@
       }
       this._configured = true;
       this._customRevision = (this._customRevision || 0) + 1;
+      this._customFailedRevision = null;
       this._customElement?.remove();
       this._customElement = null;
-      if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
+      const isCustomMode = this._config.floorplan !== undefined || this._config.floorplan_url !== undefined;
+      if (isCustomMode) {
         if (this._isFullscreen) this._setFullscreen(false, { userInitiated: false });
         this._scene3d?.dispose();
         this._scene3d = null;
       }
       this._ensureDom();
-      if (this._stageEl && this._config.floorplan === undefined && this._config.floorplan_url === undefined) {
+      if (this._stageEl && !isCustomMode) {
         this._stageEl.style.aspectRatio = '';
         this._stageEl.style.height = '';
         this._stageEl.style.overflow = '';
+        const host = this._stageEl.querySelector('.fp-webgl-host');
+        if (host && !this._scene3d) {
+          if (typeof host.replaceChildren === 'function') host.replaceChildren();
+          else host.textContent = '';
+        }
       }
       if (this.isConnected) this._init3D();
       this._render();
@@ -5404,13 +5415,18 @@
       `;
     }
 
+    _importFloorplanEditorModule() {
+      return import(`/ihome/floorplan-editor.js?v=${CARD_VERSION}`);
+    }
+
     async _renderConfiguredFloorplan() {
       if (this._customElement) { this._customElement.hass = this._hass; return; }
       if (this._customLoading) return;
       const revision = this._customRevision;
+      if (this._customFailedRevision === revision) return;
       this._customLoading = true;
       try {
-        await import('/ihome/floorplan-editor.js');
+        await this._importFloorplanEditorModule();
         if (revision !== this._customRevision || !this.isConnected) return;
         const child = document.createElement('ihome-configured-floorplan');
         child.setSource(this._config);
@@ -5420,13 +5436,49 @@
         this._stageEl.style.aspectRatio = 'auto';
         this._stageEl.style.height = '680px';
         this._stageEl.style.overflow = 'auto';
-        host.replaceChildren(child);
+        if (typeof host.replaceChildren === 'function') host.replaceChildren(child);
+        else {
+          host.textContent = '';
+          host.appendChild(child);
+        }
       } catch (e) {
+        if (revision !== this._customRevision || !this.isConnected) return;
+        this._customFailedRevision = revision;
         const host = this._stageEl?.querySelector('.fp-webgl-host');
-        if (host) host.textContent = `配置器模块加载失败：${e.message}`;
+        if (host) {
+          const box = document.createElement('div');
+          box.className = 'fp-custom-error';
+          box.setAttribute('role', 'alert');
+          const msg = document.createElement('p');
+          msg.textContent = `配置器模块加载失败：${e?.message || e}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fp-custom-retry';
+          btn.textContent = '重试加载';
+          btn.onclick = () => {
+            if (this._customFailedRevision === revision) {
+              this._customFailedRevision = null;
+              this._renderConfiguredFloorplan();
+            }
+          };
+          box.appendChild(msg);
+          box.appendChild(btn);
+          if (typeof host.replaceChildren === 'function') host.replaceChildren(box);
+          else {
+            host.textContent = '';
+            host.appendChild(box);
+          }
+        }
       } finally {
         this._customLoading = false;
-        if (revision !== this._customRevision && this.isConnected && (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined)) this._renderConfiguredFloorplan();
+        if (
+          revision !== this._customRevision &&
+          this.isConnected &&
+          (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) &&
+          this._customFailedRevision !== this._customRevision
+        ) {
+          this._renderConfiguredFloorplan();
+        }
       }
     }
 

@@ -83,17 +83,43 @@ export function serializeFloorplan(plan) { return JSON.stringify(parseFloorplan(
 export function validateLocalPath(path) {
   if(typeof path!=='string'||!/^\/(?:local|ihome)\/[a-zA-Z0-9_/-]+\.json$/.test(path)||path.includes('//')||path.split('/').includes('..'))fail('floorplan_url','仅支持 /local/ 或 /ihome/ 下的本地 JSON 路径');return path;
 }
-export async function loadFloorplan(path,{signal,fetcher=fetch}={}) {
+export const stripXmlControlChars = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+function createRequestSignal(signal, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    const reason = typeof DOMException === 'function' ? new DOMException('请求超时', 'TimeoutError') : new Error('请求超时');
+    controller.abort(reason);
+  }, timeoutMs);
+  const onAbort = () => controller.abort(signal.reason);
+  if (signal) {
+    if (signal.aborted) {
+      clearTimeout(timer);
+      controller.abort(signal.reason);
+    } else {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+  }
+  const cleanup = () => {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  };
+  return { signal: controller.signal, cleanup };
+}
+export async function loadFloorplan(path,{signal,fetcher=fetch,timeoutMs=10000}={}) {
   validateLocalPath(path);
-  const requestSignal = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(10000)]);
-  const response=await fetcher(path,{signal:requestSignal,redirect:'error',credentials:'same-origin'});
-  if(!response.ok)fail('floorplan_url',`加载失败 HTTP ${response.status}`);
-  if(response.redirected)fail('floorplan_url','不允许重定向');
-  if(Number(response.headers.get('content-length'))>LIMITS.bytes)fail('floorplan_url','文件超过 1 MiB');
-  if(!response.body?.getReader)fail('floorplan_url','浏览器不支持安全流式加载');
-  const reader=response.body.getReader(), chunks=[];let size=0;
-  try { while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMITS.bytes)fail('floorplan_url','文件超过 1 MiB');chunks.push(value);} } catch(e){await reader.cancel().catch(()=>{});throw e;} finally{reader.releaseLock();}
-  const buffer=new Uint8Array(size);let offset=0;for(const c of chunks){buffer.set(c,offset);offset+=c.length;}
-  return parseFloorplan(new TextDecoder('utf-8',{fatal:true}).decode(buffer));
+  const req = createRequestSignal(signal, timeoutMs);
+  try {
+    const response=await fetcher(path,{signal:req.signal,redirect:'error',credentials:'same-origin'});
+    if(!response.ok)fail('floorplan_url',`加载失败 HTTP ${response.status}`);
+    if(response.redirected)fail('floorplan_url','不允许重定向');
+    if(Number(response.headers.get('content-length'))>LIMITS.bytes)fail('floorplan_url','文件超过 1 MiB');
+    if(!response.body?.getReader)fail('floorplan_url','浏览器不支持安全流式加载');
+    const reader=response.body.getReader(), chunks=[];let size=0;
+    try { while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMITS.bytes)fail('floorplan_url','文件超过 1 MiB');chunks.push(value);} } catch(e){await reader.cancel().catch(()=>{});throw e;} finally{reader.releaseLock();}
+    const buffer=new Uint8Array(size);let offset=0;for(const c of chunks){buffer.set(c,offset);offset+=c.length;}
+    return parseFloorplan(new TextDecoder('utf-8',{fatal:true}).decode(buffer));
+  } finally {
+    req.cleanup();
+  }
 }
 export function createExample() { return {schemaVersion:1,name:'虚构两房示例',coordinates:{unit:'m',origin:[0,0],northDegrees:0},rooms:[{id:'room-a',name:'示例房间 A',polygon:[[0,0],[4,0],[4,4],[0,4]]},{id:'room-b',name:'示例房间 B',polygon:[[4,0],[7,0],[7,4],[4,4]]}],walls:[{id:'wall-a',start:[0,0],end:[7,0],height:2.7,thickness:0.15},{id:'wall-b',start:[4,0],end:[4,4],height:2.7,thickness:0.15}],openings:[{id:'door-a',kind:'door',wallId:'wall-b',offset:1,width:0.9,height:2.1,sillHeight:0},{id:'window-a',kind:'window',wallId:'wall-a',offset:1,width:1.4,height:1.2,sillHeight:1}],devices:[{id:'light-a',kind:'light',roomId:'room-a',position:[2,2],elevation:2.4},{id:'climate-a',kind:'climate',roomId:'room-a',position:[1,3],elevation:2.2},{id:'heating-b',kind:'heating',roomId:'room-b',position:[5,2],elevation:0.03},{id:'air-b',kind:'air_sensor',roomId:'room-b',position:[6,3],elevation:1.2}]}; }
