@@ -3601,6 +3601,51 @@
       user-select: none;
     }
 
+    .fp-stage.is-custom-floorplan {
+      aspect-ratio: auto;
+      height: auto;
+      min-height: 680px;
+      overflow: visible;
+      background: var(--fp-card-bg, #111e30);
+      color: var(--fp-text, #e2e8f0);
+    }
+
+    .fp-stage.is-custom-floorplan .fp-webgl-host {
+      position: relative;
+      inset: auto;
+      height: auto;
+    }
+
+    .fp-custom-error {
+      margin: 16px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #1b2434;
+      border: 1px solid #ef7a77;
+      color: #f8fafc;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .fp-custom-error p {
+      margin: 0 0 12px;
+      color: #fecaca;
+      white-space: pre-wrap;
+    }
+
+    .fp-custom-retry {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #60a5fa;
+      background: #1e3a5f;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .fp-back-btn {
       position: absolute;
       top: 10px;
@@ -4582,14 +4627,25 @@
         this._scene3d = null;
       }
       this._ensureDom();
-      if (this._stageEl && !isCustomMode) {
-        this._stageEl.style.aspectRatio = '';
-        this._stageEl.style.height = '';
-        this._stageEl.style.overflow = '';
-        const host = this._stageEl.querySelector('.fp-webgl-host');
-        if (host && !this._scene3d) {
-          if (typeof host.replaceChildren === 'function') host.replaceChildren();
-          else host.textContent = '';
+      if (this._stageEl) {
+        if (isCustomMode) {
+          this._stageEl.classList.add('is-custom-floorplan');
+          this._stageEl.classList.remove('night', 'is-fullscreen');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
+        } else {
+          this._stageEl.classList.remove('is-custom-floorplan');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
+          const host = this._stageEl.querySelector('.fp-webgl-host');
+          if (host && !this._scene3d) {
+            if (typeof host.replaceChildren === 'function') host.replaceChildren();
+            else host.textContent = '';
+          }
         }
       }
       if (this.isConnected) this._init3D();
@@ -5433,9 +5489,12 @@
         child.hass = this._hass;
         this._customElement = child;
         const host = this._stageEl.querySelector('.fp-webgl-host');
-        this._stageEl.style.aspectRatio = 'auto';
-        this._stageEl.style.height = '680px';
-        this._stageEl.style.overflow = 'auto';
+        this._stageEl.classList.add('is-custom-floorplan');
+        this._stageEl.classList.remove('night', 'is-fullscreen');
+        this._stageEl.style.background = '';
+        this._stageEl.style.aspectRatio = '';
+        this._stageEl.style.height = '';
+        this._stageEl.style.overflow = '';
         if (typeof host.replaceChildren === 'function') host.replaceChildren(child);
         else {
           host.textContent = '';
@@ -5490,6 +5549,14 @@
       if (this._config.floorplan !== undefined || this._config.floorplan_url !== undefined) {
         for (const slot of ['.fp-header-slot', '.fp-controls-slot', '.fp-drawer-slot', '.fp-overlay-slot', '.fp-hud-slot']) {
           const element = root.querySelector(slot); if (element) element.innerHTML = '';
+        }
+        if (this._stageEl) {
+          this._stageEl.classList.add('is-custom-floorplan');
+          this._stageEl.classList.remove('night', 'is-fullscreen');
+          this._stageEl.style.background = '';
+          this._stageEl.style.aspectRatio = '';
+          this._stageEl.style.height = '';
+          this._stageEl.style.overflow = '';
         }
         this._renderConfiguredFloorplan();
         return;

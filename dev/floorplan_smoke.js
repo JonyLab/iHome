@@ -211,10 +211,16 @@ export async function runCardAnd3DSmoke(){
   assert(defaultSceneRef._disposed,'默认 v1.2.30 场景卸载未释放');
   results.push('B2 stale rejection guard & default v1.2.30 regression');
 
-  // B2 circuit breaker + clearing error when switching back to default mode
+  // B2 circuit breaker + .fp-custom-retry click recovery + clearing error when switching back to default mode
   const breakerCard=document.createElement('ihome-floorplan-card');
   let failCalls=0;
-  breakerCard._importFloorplanEditorModule=async()=>{failCalls++;throw new Error('simulated 500');};
+  let shouldFail=true;
+  const origImport=breakerCard._importFloorplanEditorModule.bind(breakerCard);
+  breakerCard._importFloorplanEditorModule=async()=>{
+    failCalls++;
+    if(shouldFail)throw new Error('simulated 500');
+    return origImport();
+  };
   breakerCard.setConfig({floorplan:createExample(),default_fullscreen:false});
   document.body.append(breakerCard);
   await waitFor(()=>breakerCard.shadowRoot.querySelector('.fp-custom-error'),2000,'等待模块加载失败提示超时');
@@ -222,12 +228,61 @@ export async function runCardAnd3DSmoke(){
   for(let i=0;i<3;i++)breakerCard.hass=window.mockHass;
   await new Promise(r=>setTimeout(r,60));
   assert(failCalls===1,'B2 hass 推送触发了重复加载风暴');
+  // Verify .fp-custom-error contrast & click .fp-custom-retry to recover
+  const parseRgb=str=>{const m=String(str).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?[+m[1],+m[2],+m[3]]:null;};
+  const relLum=([r,g,b])=>[r,g,b].map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((a,c,i)=>a+c*[0.2126,0.7152,0.0722][i],0);
+  const contrast=(c1,c2)=>{const l1=relLum(c1),l2=relLum(c2);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);};
+  const errBox=breakerCard.shadowRoot.querySelector('.fp-custom-error');
+  const errMsg=errBox.querySelector('p');
+  const errBg=parseRgb(getComputedStyle(errBox).backgroundColor);
+  const errFg=parseRgb(getComputedStyle(errMsg).color);
+  assert(errBg&&errFg&&contrast(errBg,errFg)>=4.5,`错误提示文字对比度不足: ${errBg} vs ${errFg}`);
+  shouldFail=false;
+  const retryBtn=breakerCard.shadowRoot.querySelector('.fp-custom-retry');
+  assert(retryBtn,'缺少 .fp-custom-retry 重试按钮');
+  retryBtn.click();
+  await waitFor(()=>breakerCard._customElement?.scene,4000,'点击 .fp-custom-retry 后恢复超时');
+  assert(failCalls===2,'点击 .fp-custom-retry 未触发重试');
+  // Trigger error again to verify switching back to default mode cleans residual error node
+  shouldFail=true;
+  breakerCard.setConfig({floorplan:createExample(),default_fullscreen:false});
+  await waitFor(()=>breakerCard.shadowRoot.querySelector('.fp-custom-error'),2000,'等待二次失败提示超时');
   breakerCard.setConfig({title:'我的家',default_fullscreen:false});
   breakerCard.hass=window.mockHass;
   await waitFor(()=>breakerCard._scene3d&&breakerCard._scene3d.canvas?.isConnected,4000,'切回默认模式后等待 3D 画布超时');
   assert(!breakerCard.shadowRoot.querySelector('.fp-custom-error'),'B2 切回默认模式未清除残留报错节点');
+  // Default -> configured switch resets stage.style.background and avoids clipping
+  assert(breakerCard._stageEl.style.background,'默认模式应设置氛围背景');
+  shouldFail=false;
+  breakerCard.setConfig({floorplan:createExample(),default_fullscreen:false});
+  await waitFor(()=>breakerCard._customElement?.scene,4000,'默认切换至配置模式等待超时');
+  assert(breakerCard._stageEl.style.background==='','默认切配置未清除 stage.style.background');
+  assert(breakerCard._stageEl.classList.contains('is-custom-floorplan'),'配置模式缺少 is-custom-floorplan 样式类');
   breakerCard.remove();
-  results.push('B2 hass circuit breaker & default switch cleanup');
+  results.push('B2 hass circuit breaker, retry click & default-to-custom background reset');
+
+  // Verify live page card: high contrast (>= 4.5:1) & all 4 fictional devices unclipped
+  const liveCard=document.querySelector('ihome-floorplan-card');
+  assert(liveCard,'缺少页面上的 ihome-floorplan-card');
+  await waitFor(()=>liveCard._customElement?.scene&&liveCard._customElement.shadowRoot.querySelectorAll('section div').length===4,4000,'等待页面卡片 4 个设备渲染超时');
+  const liveStage=liveCard._stageEl;
+  assert(liveStage.style.background==='','页面卡片未重置 stage.style.background');
+  const liveViewer=liveCard._customElement;
+  const hostBg=parseRgb(getComputedStyle(liveViewer).backgroundColor);
+  const sectionEl=liveViewer.shadowRoot.querySelector('section');
+  const sectionFg=parseRgb(getComputedStyle(sectionEl).color);
+  const ratio=hostBg&&sectionFg?contrast(hostBg,sectionFg):0;
+  assert(ratio>=4.5,`配置模式卡片对比度不足 (${ratio.toFixed(2)}:1)`);
+  const stageRect=liveStage.getBoundingClientRect();
+  const deviceRows=Array.from(sectionEl.querySelectorAll('div'));
+  assert(deviceRows.length===4,`设备数量应为 4，实测 ${deviceRows.length}`);
+  for(const id of ['light-a','climate-a','heating-b','air-b']){
+    const row=deviceRows.find(el=>el.textContent.includes(id));
+    assert(row,`缺少虚构设备行: ${id}`);
+    const rect=row.getBoundingClientRect();
+    assert(rect.height>0&&rect.bottom<=stageRect.bottom+2,`设备行 ${id} 被垂直裁切 (${rect.bottom} > ${stageRect.bottom})`);
+  }
+  results.push(`contrast ${ratio.toFixed(2)}:1 & 4 devices unclipped`);
 
   assert(window.serviceCalls.length===0,'测试触发了 HA 服务调用');
   results.push('zero HA calls');

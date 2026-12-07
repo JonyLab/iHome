@@ -728,22 +728,30 @@ class TestFloorplanFixtureServer(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            def get(path: str) -> tuple[int, bytes]:
+            def request(method: str, path: str) -> tuple[int, bytes]:
                 conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 try:
-                    conn.request("GET", path)
+                    conn.request(method, path)
                     resp = conn.getresponse()
                     return resp.status, resp.read()
                 finally:
                     conn.close()
 
-            status, body = get("/ihome/floorplan-editor.js?v=1.2.30")
+            status, body = request("GET", "/ihome/floorplan-editor.js?v=1.2.30")
             self.assertEqual(status, 200)
             self.assertIn(b"IHomeFloorplanEditor", body)
 
-            status, body = get("/dev/floorplan_config_preview.html")
+            status, body = request("GET", "/dev/floorplan_config_preview.html")
             self.assertEqual(status, 200)
             self.assertIn(b"ihome-floorplan-editor", body)
+
+            status, body = request("HEAD", "/ihome/floorplan-editor.js?v=1.2.30")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, b"")
+
+            status, body = request("HEAD", "/dev/floorplan_config_preview.html")
+            self.assertEqual(status, 200)
+            self.assertEqual(body, b"")
 
             for blocked in (
                 "/ihome/../__init__.py",
@@ -753,8 +761,9 @@ class TestFloorplanFixtureServer(unittest.TestCase):
                 "/custom_components/ihome/__init__.py",
                 "/.git/config",
             ):
-                status, _ = get(blocked)
-                self.assertEqual(status, 404, f"Expected 404 for {blocked}")
+                for method in ("GET", "HEAD"):
+                    status, _ = request(method, blocked)
+                    self.assertEqual(status, 404, f"Expected 404 for {method} {blocked}")
         finally:
             server.shutdown()
             server.server_close()

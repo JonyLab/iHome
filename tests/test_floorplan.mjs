@@ -428,6 +428,30 @@ test('NB2, NB3, NB4, NB5, NB6 & NB8c: viewBox, drag guards, file reset, meta val
   shortWallPlan.openings.push({id:'o1',kind:'door',...slot});
   assert.throws(()=>findOpeningSlot(shortWallPlan),/无可用空闲区间/);
 
+  // Floating-point adjacent opening tolerance: [0, 0.1] + [0.1, 0.3] (0.1 + 0.2 = 0.30000000000000004) + [0.3, 7.0]
+  const fpPlan={
+    ...fixture(),
+    rooms:[],
+    devices:[],
+    walls:[{id:'fp-w',start:[0,0],end:[7,0],height:2.7,thickness:0.15}],
+    openings:[
+      {id:'op-left',kind:'door',wallId:'fp-w',offset:0,width:0.1,height:2,sillHeight:0},
+      {id:'op-right',kind:'window',wallId:'fp-w',offset:0.3,width:6.7,height:1.2,sillHeight:0.8},
+    ],
+  };
+  const fpSlot=findOpeningSlot(fpPlan,'fp-w');
+  assert.equal(fpSlot.offset,0.1);
+  assert.equal(fpSlot.width,0.2);
+  fpPlan.openings.push({id:'op-mid',kind:'door',...fpSlot});
+  assert.doesNotThrow(()=>parseFloorplan(fpPlan),'0.1 + 0.2 adjacent opening must pass overlap tolerance');
+  // Genuine overlap (> 1e-9) must still be rejected
+  const overlappingPlan=JSON.parse(JSON.stringify(fpPlan));
+  overlappingPlan.openings[2].width=0.205;
+  assert.throws(()=>parseFloorplan(overlappingPlan),/重叠/);
+
+  // Editor narrow-screen guard: select, input constrained to max-width: 100%; box-sizing: border-box
+  assert.match(editor.shadowRoot.innerHTML,/select,input\{[^}]*max-width:100%;box-sizing:border-box/, 'editor select/input must set max-width: 100%; box-sizing: border-box');
+
   // NB8c: SVG export strips illegal XML ASCII control characters
   assert.equal(stripXmlControlChars('A\u0000B\u0007C\u001fD\u007fE'),'ABCDE');
   const ctrlPlan=fixture();
@@ -600,4 +624,41 @@ test('B2 & NB1: ihome-cards.js uses versioned floorplan-editor import, guards st
   await new Promise(r=>setTimeout(r,10));
   assert.equal(calls2,3,'explicit retry should re-attempt import');
   assert.ok(card2._customElement,'retry recovery should mount custom element');
+
+  // UI defect guards: default -> custom switch clears stage.style.background, applies adaptive non-clipping class,
+  // and styles .fp-custom-error / .fp-custom-retry with high-contrast dark-safe surfaces
+  assert.match(cardSource,/\.fp-stage\.is-custom-floorplan\s*\{[^}]*height:\s*auto;[^}]*min-height:\s*680px;/);
+  assert.match(cardSource,/\.fp-stage\.is-custom-floorplan\s+\.fp-webgl-host\s*\{[^}]*position:\s*relative;[^}]*height:\s*auto;/);
+  assert.match(cardSource,/\.fp-custom-error\s*\{[^}]*background:\s*#[0-9a-fA-F]{6};[^}]*color:\s*#[0-9a-fA-F]{6};/);
+  assert.match(cardSource,/\.fp-custom-retry\s*\{[^}]*background:\s*#[0-9a-fA-F]{6};[^}]*color:\s*#[0-9a-fA-F]{6};/);
+
+  const card3=new CardClass();
+  card3._importFloorplanEditorModule=async()=>{};
+  card3._init3D=function(){
+    if(this._config.floorplan!==undefined||this._config.floorplan_url!==undefined)return;
+    this._scene3d={dispose(){},updateState(){},setAtmosphere(){},resize(){}};
+  };
+  // First render in default mode -> sets sunny/night inline background on stage
+  card3.setConfig({title:'我的家',default_fullscreen:false});
+  card3.hass={states:{},themes:{darkMode:false}};
+  assert.ok(card3._stageEl.style.background,'default mode should set atmosphere inline background');
+  assert.equal(card3._stageEl.classList.contains('is-custom-floorplan'),false);
+  // Switch to configured mode -> clears inline background and switches to adaptive class (no 680px inline clamp)
+  card3.setConfig({floorplan:fixture(),default_fullscreen:false});
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(card3._stageEl.style.background,'','configured mode must reset stage.style.background');
+  assert.equal(card3._stageEl.style.height,'','configured mode must not hardcode inline height: 680px');
+  assert.equal(card3._stageEl.classList.contains('is-custom-floorplan'),true,'configured mode must enable adaptive stage class');
+  // Switch back to default mode -> removes custom class and restores atmosphere background
+  card3.setConfig({title:'我的家',default_fullscreen:false});
+  assert.equal(card3._stageEl.classList.contains('is-custom-floorplan'),false);
+  assert.ok(card3._stageEl.style.background,'returning to default mode should restore atmosphere background');
+
+  // Verify <ihome-configured-floorplan> host background/color and empty alert margin reset
+  const {IHomeConfiguredFloorplan}=await loadEditorModule();
+  const viewer=new IHomeConfiguredFloorplan();
+  viewer.setSource({floorplan:fixture()});
+  assert.match(viewer.shadowRoot.innerHTML,/:host\{[^}]*background:var\(--fp-card-bg,var\(--ha-card-background,#111e30\)\);color:var\(--fp-text,var\(--primary-text-color,#e2e8f0\)\)/);
+  assert.match(viewer.shadowRoot.innerHTML,/\[role="alert"\]:empty\{[^}]*margin:0/);
+  viewer.disconnectedCallback();
 });

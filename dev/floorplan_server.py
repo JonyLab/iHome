@@ -45,13 +45,23 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
-    def do_GET(self):
+    def _resolve_or_404(self) -> bool:
         resolved = resolve_fixture_route(self.path)
         if resolved is None:
             self.send_error(404)
-            return
+            return False
         self.path = resolved
+        return True
+
+    def do_GET(self):
+        if not self._resolve_or_404():
+            return
         super().do_GET()
+
+    def do_HEAD(self):
+        if not self._resolve_or_404():
+            return
+        super().do_HEAD()
 
 
 if __name__ == '__main__':
